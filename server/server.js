@@ -86,6 +86,14 @@ const RATE_PER_IP_CHALLENGE = 20;
 // ---------- solve store ----------
 let solves = readJsonCached(SOLVES_FILE, {});
 function saveSolves() { writeJsonAtomic(SOLVES_FILE, solves); }
+// Deleting a challenge must also drop its solves, or a new challenge with the same id inherits them.
+admin.setPurgeHook(id => {
+  let a = false, b = false;
+  for (const k of Object.keys(solves)) if (solves[k] && solves[k][id]) { delete solves[k][id]; a = true; }
+  for (const k of Object.keys(verified)) if (verified[k] && verified[k][id]) { delete verified[k][id]; b = true; }
+  if (a) saveSolves();
+  if (b) saveVerified();
+});
 
 // ---------- rate limiting (in-memory sliding windows) ----------
 const hits = new Map(); // key -> [timestamps]
@@ -328,8 +336,11 @@ function handleApi(req, res, url, ip) {
         return json(res, 200, { status: 'already', ts: solves[identity][challenge], name: hasName ? name : curName }, true);
       }
       const policy = flagsNow._policy || {};
-      const cand = policy.case_sensitive === false ? flag.toLowerCase() : flag;
-      if (verifyFlagRecord(rec, cand)) {
+      // rec.ci = hashed lowercased (set while the policy was case-insensitive); otherwise try the exact text first
+      // so switching the policy later never invalidates flags that were already configured.
+      const flagOk = rec.ci ? verifyFlagRecord(rec, flag.toLowerCase())
+        : (verifyFlagRecord(rec, flag) || (policy.case_sensitive === false && verifyFlagRecord(rec, flag.toLowerCase())));
+      if (flagOk) {
         const ts = new Date().toISOString();
         if (hasName) {
           solves[identity][challenge] = ts;

@@ -91,7 +91,7 @@ function api(path,opt){
 var _ended=false;
 function sessionEnded(){
  if(_ended)return;_ended=true;
- try{modal({title:t('sessEnd'),body:t('sessEndB'),confirmLabel:t('login'),onConfirm:function(){location.replace('/admin/login.html')}})}catch(e){location.replace('/admin/login.html')}
+ try{modal({locked:true,title:t('sessEnd'),body:t('sessEndB'),confirmLabel:t('login'),onConfirm:function(){location.replace('/admin/login.html')}})}catch(e){location.replace('/admin/login.html')}
 }
 
 function boot(){
@@ -118,7 +118,7 @@ function modal(opts){
  var prev=document.activeElement;
  var sc=document.createElement('div');sc.className='modal-scrim on';
  sc.innerHTML='<div class="modal" role="dialog" aria-modal="true" aria-labelledby="m-ttl"><h3 id="m-ttl">'+esc(opts.title)+'</h3>'+(opts.html?'<div class="modal-html">'+opts.body+'</div>':'<p>'+esc(opts.body)+'</p>')+
-  '<div class="row"><button type="button" class="btn ghost" data-x>'+t('cancel')+'</button>'+
+  '<div class="row">'+(opts.locked?'':'<button type="button" class="btn ghost" data-x>'+t('cancel')+'</button>')+
   '<button type="button" class="btn '+(opts.danger?'danger':'primary')+'" data-ok>'+esc(opts.confirmLabel||t('confirm'))+'</button></div></div>';
  document.body.appendChild(sc);
  var dlg=sc.querySelector('.modal');
@@ -129,7 +129,7 @@ function modal(opts){
   if(prev&&typeof prev.focus==='function'&&document.contains(prev))prev.focus();
  }
  function onKey(e){
-  if(e.key==='Escape'){e.preventDefault();close();return}
+  if(e.key==='Escape'){e.preventDefault();if(!opts.locked)close();return}
   if(e.key==='Tab'){
    var fs=focusable();if(!fs.length)return;
    var first=fs[0],last=fs[fs.length-1];
@@ -138,8 +138,8 @@ function modal(opts){
   }
  }
  document.addEventListener('keydown',onKey);
- sc.querySelector('[data-x]').onclick=close;
- sc.addEventListener('click',function(e){if(e.target===sc)close()});
+ var xb=sc.querySelector('[data-x]');if(xb)xb.onclick=close;
+ sc.addEventListener('click',function(e){if(e.target===sc&&!opts.locked)close()});
  sc.querySelector('[data-ok]').onclick=function(){var b=this;b.disabled=true;opts.onConfirm(function(){close()})};
  var initial=focusable()[0];
  if(initial)initial.focus();
@@ -307,7 +307,7 @@ function shell(active,crumb,cb){
  function editScope(el){if(location.pathname.includes('settings'))return el.closest('#site-config')?'site-settings':el.matches('[id^=seo-]')?'seo':el.matches('[id^=pw-]')?'password':'fixed';return 'content'}
  ['input','change'].forEach(function(kind){cont.addEventListener(kind,function(e){if(e.target.closest('[data-pane],#secs,#hints,#arts,.panel')&&/article-edit|challenge-edit|settings|investigations/.test(location.pathname)&&!e.target.matches('#q,[type=search]')){dirtyScopes.add(editScope(e.target));dirty=true}})});
  cont.addEventListener('click',function(e){if(e.target.closest('[data-del],[data-up],[data-dn],[data-hup],[data-hdn],#hints button,#arts button,#add-sec,#add-sol,#add-hint,#add-art,[data-add-kind],[data-add-entry],[data-add-link],[data-add-row]')&&/article-edit|challenge-edit|investigations/.test(location.pathname)){dirtyScopes.add('content');dirty=true}});
- window.addEventListener('tor:saved',function(e){var p=e.detail;if(location.pathname.includes('settings')){if(p.includes('/site-settings'))dirtyScopes.delete('site-settings');else if(p.includes('/content/fixed'))dirtyScopes.delete('fixed');else if(p.includes('/seo'))dirtyScopes.delete('seo');else if(p.includes('/password'))dirtyScopes.delete('password')}else if(/\/admin\/api\/(articles|challenges|collection)/.test(p))dirtyScopes.clear();dirty=dirtyScopes.size>0});
+ window.addEventListener('tor:saved',function(e){var p=e.detail;if(location.pathname.includes('settings')){if(p.includes('/site-settings'))dirtyScopes.delete('site-settings');else if(p.includes('/content/fixed'))dirtyScopes.delete('fixed');else if(p.includes('/seo'))dirtyScopes.delete('seo');else if(p.includes('/password'))dirtyScopes.delete('password')}else if(/^\/admin\/api\/(articles|challenges)(\/[a-z0-9-]+)?$|^\/admin\/api\/collection\/[a-z]+(\/[a-z0-9-]+)?$/.test(p))dirtyScopes.clear();dirty=dirtyScopes.size>0});
  window.addEventListener('beforeunload',function(e){if(dirty){e.preventDefault();e.returnValue=t('unsavedWarn');return t('unsavedWarn')}});
 
  // Mobile off-canvas drawer (<1024px)

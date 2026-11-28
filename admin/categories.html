@@ -79,7 +79,7 @@ A.boot().then(function(ok){
    c.querySelectorAll('[data-ced]').forEach(function(b){b.onclick=function(){catForm(managed.filter(function(x){return x.id===b.dataset.ced})[0],'categories')}});
    c.querySelectorAll('[data-cdel]').forEach(function(b){b.onclick=function(){
     var id=b.dataset.cdel;
-    A.modal({title:A.t('del')+' — '+id,body:A.t('confirmDel'),danger:true,onConfirm:function(done){
+    A.modal({title:A.t('del')+' — '+id,body:ar?'أرشفة الفئة فقط. يمكن إعادة إنشائها بنفس المعرّف لاستعادتها.':'Archives the category only. Re-create it with the same ID to restore it.',danger:true,onConfirm:function(done){
      A.api('/admin/api/collection/categories/'+encodeURIComponent(id),{method:'DELETE'}).then(function(r){
       done();if(r._code===200){A.toast(A.t('updated'),'ok');setTimeout(function(){location.reload()},350)}else A.toast(r.error||A.t('failed'),'err');
      }).catch(function(){done();A.toast(A.t('errNet'),'err')});

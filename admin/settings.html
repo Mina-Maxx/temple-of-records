@@ -71,7 +71,9 @@ A.boot().then(function(ok){
    c.innerHTML=html;
    var wasArabic=false;
    function syncArabicUi(){var chk=document.getElementById('cfg-arabic-enabled'),dl=document.getElementById('cfg-default-lang');if(chk&&dl){dl.disabled=!chk.checked;dl.style.opacity=chk.checked?'1':'0.5'}}
+   document.getElementById('cfg-save').disabled=true;   // don't allow saving blank fields before they have loaded
    A.api('/admin/api/site-settings').then(function(r){
+    document.getElementById('cfg-save').disabled=false;
     var o=r.settings||{};wasArabic=o.arabic_enabled===true;
     c.querySelectorAll('[data-cfg]').forEach(function(i){if(i.type==='checkbox'){i.checked=o[i.dataset.cfg]===true}else if(o[i.dataset.cfg]!=null)i.value=o[i.dataset.cfg]});
     if(!o.gold)c.querySelector('[data-cfg=gold]').value='#D7B776';

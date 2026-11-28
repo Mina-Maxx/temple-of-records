@@ -44,6 +44,16 @@ const MAGIC = [
   { ext: ['webp'], test: b => b.length > 12 && b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP' && Math.abs(b.readUInt32LE(4) + 8 - b.length) <= 1 }
 ];
 
+// Admin-supplied regex (flag format pattern) must never be able to freeze the event loop.
+function safeRegexTest(pattern, str) {
+  let re;
+  try { re = new RegExp(pattern); } catch (e) { return { error: 'bad_regex' }; }
+  try { return { value: vm.runInNewContext('re.test(s)', { re, s: str }, { timeout: 100 }) }; }
+  catch (e) { return { error: 'regex_too_slow' }; }
+}
+let purgeHook = null;
+function setPurgeHook(fn) { purgeHook = fn; }
+
 const SCHEMAS = {
   tags: {
     fields: [
@@ -157,7 +167,8 @@ function statSig(filePath) {
 }
 
 function audit(actor, action, entity, result, detail) {
-  appendLine(AUDIT_FILE, { ts: new Date().toISOString(), actor, action, entity, result, detail: detail || '' });
+  const c = v => String(v == null ? '' : v).slice(0, 200);
+  appendLine(AUDIT_FILE, { ts: new Date().toISOString(), actor: c(actor), action: c(action), entity: c(entity), result: c(result), detail: c(detail) });
 }
 
 // ---- security helpers & admin account ----
@@ -357,17 +368,17 @@ function cleanBySchema(schema, b, existing, opts) {
     if (f.t === 'bi') item[f.k] = bi(v, f.max);
     else if (f.t === 'slug') {
       const s = bi(v, f.max);
-      if ((s.ar && !/^[\p{L}\p{N}-]+$/u.test(s.ar)) || (s.en && !/^[\p{L}\p{N}-]+$/u.test(s.en))) return null;
+      if ((s.ar && !/^[\p{L}\p{N}-]+$/u.test(s.ar)) || (s.en && !/^[\p{L}\p{N}-]+$/u.test(s.en))) return fail(f.k + ': letters, numbers and dashes only');
       item[f.k] = s;
     } else if (f.t === 'img') {
       const im = t(v, 500).trim();
-      if (im && !TorAdmin.imgOk(im)) return null;
+      if (im && !TorAdmin.imgOk(im)) return fail(f.k + ': invalid image path');
       if (im) item[f.k] = im;
     } else if (f.k === 'publish_at') {
       const pa = t(v, 60).trim();
       if (pa) {
         const d = new Date(pa);
-        if (isNaN(d.getTime())) return null;
+        if (isNaN(d.getTime())) return fail(f.k + ': invalid date');
         item[f.k] = d.toISOString();
       } else {
         item[f.k] = '';
@@ -375,15 +386,18 @@ function cleanBySchema(schema, b, existing, opts) {
     } else if (f.t === 'str' || f.t === 'code') item[f.k] = t(v, f.max);
     else if (f.t === 'enum') item[f.k] = f.values.includes(v) ? v : f.values[0];
     else if (f.t === 'tags') {
-      const arr = Array.isArray(v) ? v.map(x => t(x, 40).trim()).filter(Boolean).slice(0, 20) : [];
+      if (Array.isArray(v) && v.length > 20) return fail(f.k + ': at most 20 items');
+      const arr = Array.isArray(v) ? v.map(x => t(x, 40).trim()).filter(Boolean) : [];
       item[f.k] = f.k === 'attack' ? arr.map(x => x.toUpperCase()).filter(x => /^T\d{4}(\.\d{3})?$/.test(x)) : arr;
     } else if (f.t === 'url') {
       const u = t(v, 500).trim();
-      if (u && !TorAdmin.urlOk(u)) return null;
+      if (u && !TorAdmin.urlOk(u)) return fail(f.k + ': link must be https://…');
       item[f.k] = u;
     } else if (f.t === 'entries') {
+      if (Array.isArray(v) && v.length > f.max) return fail(f.k + ': at most ' + f.max + ' entries');
       item[f.k] = Array.isArray(v) ? v.slice(0, f.max).map(e => ({ ts: t(e && e.ts, 40), ar: t(e && e.ar, 2000), en: t(e && e.en, 2000) })) : [];
     } else if (f.t === 'links') {
+      if (Array.isArray(v) && v.length > f.max) return fail(f.k + ': at most ' + f.max + ' links');
       const ls = Array.isArray(v) ? v.slice(0, f.max).map(e => ({ label: t(e && e.label, 120), url: t(e && e.url, 500).trim() })) : [];
       if (ls.some(l => l.url && !TorAdmin.urlOk(l.url))) return fail(f.k + ': link must be https://…');
       item[f.k] = ls;
@@ -422,8 +436,8 @@ function cleanBySchema(schema, b, existing, opts) {
       item[f.k] = out;
     }
     if (f.required && f.t === 'bi') {
-      if (!arEnabled && !item[f.k].en.trim()) return null;
-      if (arEnabled && !item[f.k].ar.trim() && !item[f.k].en.trim()) return null;
+      if (!arEnabled && !item[f.k].en.trim()) return fail(f.k + ': English text is required');
+      if (arEnabled && !item[f.k].ar.trim() && !item[f.k].en.trim()) return fail(f.k + ': text is required');
     }
   }
   return item;
@@ -496,7 +510,8 @@ async function handleEntryCrud(req, res, sess, id, kind) {
       const flags = readJsonMutable(FLAGS_FILE, {});
       delete flags[entry.id];
       writeJson(FLAGS_FILE, flags);
-      audit(sess.username, 'challenge_delete', entry.id, 'ok', 'flag also removed');
+      if (purgeHook) purgeHook(entry.id);
+      audit(sess.username, 'challenge_delete', entry.id, 'ok', 'flag + solves also removed');
       return json(res, 200, { status: 'deleted', id: entry.id });
     }
     entry.hidden = true;
@@ -599,7 +614,8 @@ async function handle(req, res, url, ip) {
     if (out.other_link && !TorAdmin.urlOk(out.other_link)) return json(res, 400, { error: 'https_required' });
     out.arabic_enabled = b.arabic_enabled === true;
     out.mode = b.mode === 'light' ? 'light' : 'dark';
-    out.gold = /^#[A-Fa-f0-9]{6}$/.test(b.gold || '') ? b.gold : '#D7B776';
+    if (b.gold && !/^#[A-Fa-f0-9]{6}$/.test(b.gold)) return json(res, 400, { error: 'invalid_gold_colour' });
+    out.gold = b.gold || '#D7B776';
     out.font_ar = b.font_ar === 'Tajawal' ? 'Tajawal' : 'IBM Plex Sans Arabic';
     out.default_language = b.default_language === 'ar' ? 'ar' : 'en';
     if (!out.arabic_enabled) {
@@ -627,6 +643,7 @@ async function handle(req, res, url, ip) {
     if (typeof b.password !== 'string' || b.password.length < 10 || b.password.length > 200) {
       return json(res, 400, { error: 'password_10_to_200_chars' });
     }
+    if (b.password === b.current) return json(res, 400, { error: 'password_same_as_current' });
     a.pass = scryptHash(b.password);
     writeJson(ADMIN_FILE, a);
     sessions = {};
@@ -730,9 +747,19 @@ async function handle(req, res, url, ip) {
     const entry2 = st2.collections.challenges.find(c => c.id === arMatch[1]);
     if (!entry2) return json(res, 404, { error: 'not_found' });
     const arch = !!(body2 && body2.archived);
-    entry2.availability = arch ? 'archived' : 'open';
-    entry2.hidden = arch;
-    entry2.status = arch ? 'archived' : 'published';
+    if (arch) {
+      if (entry2.availability !== 'archived' && entry2.status !== 'archived') {
+        entry2.archived_from = { availability: entry2.availability || 'soon', status: entry2.status || 'published', hidden: !!entry2.hidden };
+      }
+      entry2.availability = 'archived'; entry2.hidden = true; entry2.status = 'archived';
+    } else {
+      const prev = entry2.archived_from || {};
+      // restore what it was; with no record, come back as a private draft (never silently public)
+      entry2.availability = ['open', 'soon'].includes(prev.availability) ? prev.availability : 'soon';
+      entry2.status = ['draft', 'published'].includes(prev.status) ? prev.status : 'draft';
+      entry2.hidden = prev.hidden === true && entry2.status !== 'published' ? true : false;
+      delete entry2.archived_from;
+    }
     publishStore(st2);
     audit(sess.username, 'challenge_archive', entry2.id, arch ? 'archived' : 'restored');
     return json(res, 200, { status: arch ? 'archived' : 'restored', id: entry2.id });
@@ -741,6 +768,7 @@ async function handle(req, res, url, ip) {
   // --- flag configuration: scrypt hash only, never returns plaintext, replace needs confirm ---
   const flMatch = p.match(/^\/admin\/api\/challenges\/([a-z0-9-]+)\/flag$/);
   if (flMatch) {
+    if (!(getStore().collections.challenges || []).some(c => c.id === flMatch[1])) return json(res, 404, { error: 'not_found' });
     if (req.method === 'GET') {
       const flags = readJson(FLAGS_FILE, {});
       return json(res, 200, { challenge: flMatch[1], ...formatFlagMeta(flags[flMatch[1]]) });
@@ -753,14 +781,16 @@ async function handle(req, res, url, ip) {
       const has = !!flags[flMatch[1]];
       const policy = flags._policy || {};
       if (policy.format_hint) {
-        let re; try { re = new RegExp(policy.format_hint); } catch (e) { re = null; }
-        if (re && !re.test(flag)) return json(res, 400, { error: 'format_mismatch', detail: 'flag must match ' + policy.format_hint });
+        const t = safeRegexTest(policy.format_hint, flag);
+        if (t.error === 'regex_too_slow') return json(res, 400, { error: 'regex_too_slow', detail: 'flag format pattern is too slow; simplify it in Flags > policy' });
+        if (t.value === false) return json(res, 400, { error: 'format_mismatch', detail: 'flag must match ' + policy.format_hint });
       }
-      if (policy.case_sensitive === false) flag = flag.toLowerCase();
+      const ci = policy.case_sensitive === false;
+      if (ci) flag = flag.toLowerCase();
       if (has && body.confirm_replace !== true) return json(res, 409, { error: 'needs_confirm', detail: 'replacing an existing flag requires confirm_replace:true' });
       const salt = crypto.randomBytes(16).toString('hex');
       const scrypt = crypto.scryptSync(flag, salt, 32).toString('hex');
-      flags[flMatch[1]] = { algo: 'scrypt', salt, scrypt };
+      flags[flMatch[1]] = { algo: 'scrypt', salt, scrypt, ...(ci ? { ci: true } : {}) };   // ci: stored lowercased, verified lowercased whatever the policy is later
       writeJson(FLAGS_FILE, flags);
       audit(sess.username, has ? 'flag_replace' : 'flag_set', flMatch[1], 'ok');
       return json(res, 200, { status: has ? 'replaced' : 'set', ...formatFlagMeta(flags[flMatch[1]]) });
@@ -803,7 +833,10 @@ async function handle(req, res, url, ip) {
 
   if (p === '/admin/api/media' && req.method === 'POST') {
     const body = await readBody(req, 6 * 1024 * 1024);
-    const name = String(body && body.name || '').trim();
+    // Normalise camera/phone names: IMG 01.JPG -> IMG-01.jpg, Arabic names -> ASCII fallback.
+    const nm = /^(.*)\.([A-Za-z0-9]{2,5})$/.exec(String(body && body.name || '').trim());
+    const stem = nm ? nm[1].normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/-+/g, '-').replace(/^[-_]+|[-_]+$/g, '').slice(0, 70) : '';
+    const name = nm ? (stem || 'image-' + Date.now().toString(36)) + '.' + nm[2].toLowerCase() : '';
     const b64 = String(body && body.data_b64 || '');
     const replace = !!(body && body.replace === true);
     if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,80}\.(jpe?g|png|gif|webp)$/.test(name)) {
@@ -854,13 +887,13 @@ async function handle(req, res, url, ip) {
     const body = await readBody(req);
     const from = String(body && body.from || '').trim();
     const to = String(body && body.to || '').trim();
-    if (!from || !to || to.length > 80) return json(res, 400, { error: 'invalid' });
+    if (!from || !to || to.length > 40) return json(res, 400, { error: 'invalid', detail: 'tag max 40 chars' });
     const st3 = getStoreMutable();
     let touched = 0;
     ['challenges', 'articles', 'investigations'].forEach(col => {
       (st3.collections[col] || []).forEach(it => {
         if (Array.isArray(it.tags) && it.tags.includes(from)) {
-          it.tags = it.tags.map(t => t === from ? to : t);
+          it.tags = [...new Set(it.tags.map(t => t === from ? to : t))];
           touched++;
         }
       });
@@ -873,7 +906,7 @@ async function handle(req, res, url, ip) {
 
   // --- generic collections (investigations / categories / tags): schema-driven CRUD ---
   const gcMatch = p.match(/^\/admin\/api\/collection\/([a-z]+)(?:\/([a-z0-9-]+))?$/);
-  if (gcMatch && SCHEMAS[gcMatch[1]]) {
+  if (gcMatch && Object.prototype.hasOwnProperty.call(SCHEMAS, gcMatch[1])) {
     const col = gcMatch[1], schema = SCHEMAS[col];
     if (req.method === 'POST' && !gcMatch[2]) {
       const body = await readBody(req, 1024 * 1024);
@@ -887,6 +920,16 @@ async function handle(req, res, url, ip) {
       const st4 = getStoreMutable();
       st4.collections[col] = st4.collections[col] || [];
       const list = st4.collections[col];
+      if (col !== 'investigations') {
+        // an archived category/tag with this id is re-activated instead of blocking the id forever
+        const old = list.findIndex(x => x.id === item.id);
+        if (old > -1 && list[old].hidden) {
+          item.hidden = false; list[old] = item;
+          publishStore(st4);
+          audit(sess.username, col + '_update', item.id, 'ok', 're-created over archived entry');
+          return json(res, 200, { status: 'created', id: item.id });
+        }
+      }
       if (col === 'investigations' ? checkSlugConflict(list, item, null, arOn) : list.some(x => x.id === item.id)) {
         return json(res, 409, { error: 'duplicate_id' });
       }
@@ -967,7 +1010,13 @@ async function handle(req, res, url, ip) {
     const body = await readBody(req);
     const flags = readJsonMutable(FLAGS_FILE, {});
     const hint = String(body && body.format_hint || '').trim();
-    if (hint) { try { new RegExp(hint); } catch (e) { return json(res, 400, { error: 'bad_regex' }); } }
+    if (hint.length > 200) return json(res, 400, { error: 'bad_regex', detail: 'pattern too long (max 200)' });
+    if (hint) {
+      for (const probe of ['TOR{' + 'a'.repeat(40) + '!', 'a'.repeat(60) + '!', 'a'.repeat(60) + '{!']) {
+        const t = safeRegexTest(hint, probe);
+        if (t.error) return json(res, 400, { error: t.error, detail: t.error === 'regex_too_slow' ? 'pattern backtracks catastrophically; simplify it' : 'invalid regex' });
+      }
+    }
     flags._policy = { case_sensitive: body && body.case_sensitive !== false, format_hint: hint };
     writeJson(FLAGS_FILE, flags);
     audit(sess.username, 'flag_policy', '_policy', 'ok', JSON.stringify(flags._policy));
@@ -981,8 +1030,9 @@ async function handle(req, res, url, ip) {
     const list = store.collections.challenges || [];
     const src = list.find(c => c.id === chDup[1]);
     if (!src) return json(res, 404, { error: 'not_found' });
-    let nid = src.id + '-copy', n = 2;
-    while (list.some(c => c.id === nid)) { nid = src.id + '-copy-' + (n++); }
+    const base = src.id.slice(0, 48);   // keep copies within the 60-char id limit
+    let nid = base + '-copy', n = 2;
+    while (list.some(c => c.id === nid)) { nid = base + '-copy-' + (n++); }
     const copy = structuredClone(src);
     copy.id = nid;
     copy.hidden = true;
@@ -1006,6 +1056,9 @@ async function handle(req, res, url, ip) {
     const st = readJsonMutable(PLAYERS_STATE_FILE, { disabled: [] });
     st.disabled = st.disabled || [];
     const on = !(body && body.disabled === false);
+    if (on && !readJson(SOLVES_FILE, {})[plDis[1]] && !readJsonLinesCached(SUBMISSIONS_FILE).some(s => s.identity === plDis[1])) {
+      return json(res, 404, { error: 'unknown_player' });
+    }
     if (on && !st.disabled.includes(plDis[1])) st.disabled.push(plDis[1]);
     if (!on) st.disabled = st.disabled.filter(x => x !== plDis[1]);
     writeJson(PLAYERS_STATE_FILE, st);
@@ -1248,6 +1301,7 @@ function isArabicEnabled() {
 
 module.exports = {
   handle,
+  setPurgeHook,
   publicContentScript,
   challengeIsOpen,
   challengeIsPublic,

@@ -93,7 +93,7 @@ function validateEntry(e, kind, idx, opts) {
   const arEnabled = !(opts && opts.arabicEnabled === false);
   let errors = [];
   if (!e || typeof e !== 'object') return { errors: [p + ': عنصر غير صالح'] };
-  if (!/^[a-z0-9][a-z0-9-]{0,60}$/.test(e.id || '')) errors.push(p + ': المعرّف (id) لازم حروف إنجليزية صغيرة وأرقام وشرطات');
+  if (!/^[a-z0-9][a-z0-9-]{0,59}$/.test(e.id || '')) errors.push(p + ': المعرّف (id) لازم حروف إنجليزية صغيرة وأرقام وشرطات');
   const out = { id: e.id || '', hidden: !!e.hidden };
   if (e.image && !imgOk(e.image)) errors.push(p + ': الصورة غير صالحة');
   out.image = imgOk(e.image || '') ? e.image : (kind === 'articles' ? 'assets/archive.jpg' : 'assets/challenge.jpg');
@@ -117,6 +117,7 @@ function validateEntry(e, kind, idx, opts) {
   if (!arEnabled && (!out.title.en || !out.title.en.trim())) errors.push(p + '.title.en: English title required');
   out.excerpt = lang('excerpt', 2000);
   out.date = str('date', 100);
+  if (Array.isArray(e.tags) && e.tags.length > 10) errors.push(p + '.tags: at most 10 tags');
   out.tags = (Array.isArray(e.tags) ? e.tags : []).slice(0, 10).map(t => cleanStr(String(t), 40)).filter(Boolean);
   out.chips = (Array.isArray(e.chips) ? e.chips : []).slice(0, 6).map((c, i) => {
     if (!isLangObj(c, 80)) { errors.push(p + '.chips[' + i + ']: غير صالح'); c = {}; }
@@ -159,18 +160,22 @@ function validateEntry(e, kind, idx, opts) {
       label_ar: cleanStr(repo.label_ar || '', 120) || '',
       label_en: cleanStr(repo.label_en || '', 120) || ''
     };
+    if (Array.isArray(e.hints) && e.hints.length > 12) errors.push(p + '.hints: at most 12 hints');
     out.hints = (Array.isArray(e.hints) ? e.hints : []).slice(0, 12).map((h, i) => {
       if (!isLangObj(h, 1000)) { errors.push(p + '.hints[' + i + ']: غير صالح'); h = {}; }
       return { ar: cleanStr(h.ar || '', 1000), en: cleanStr(h.en || '', 1000), published: h.published !== false };
     });
     const fl = e.flag || {};
     out.flag = { format_ar: cleanStr(fl.format_ar || '', 200) || '', format_en: cleanStr(fl.format_en || '', 200) || '' };
+    if (Array.isArray(e.artifacts) && e.artifacts.length > 30) errors.push(p + '.artifacts: at most 30 artifacts');
     out.artifacts = (Array.isArray(e.artifacts) ? e.artifacts : []).slice(0, 30).map((a, i) => {
       const ap = p + '.artifacts[' + i + ']';
       if (!a || typeof a !== 'object') { errors.push(ap + ': غير صالح'); a = {}; }
       if (!urlOk(a.url || '')) errors.push(ap + '.url: لازم https أو فاضي');
       if (!urlOk(a.mirror || '')) errors.push(ap + '.mirror: لازم https أو فاضي');
-      if (a.sha256 && !/^[a-f0-9]{64}$/.test(a.sha256)) errors.push(ap + '.sha256: لازم 64 خانة hex صغيرة أو فاضي');
+      // accept PowerShell Get-FileHash style (UPPERCASE, optional "SHA256:" prefix)
+      a.sha256 = String(a.sha256 || '').trim().toLowerCase().replace(/^sha-?256\s*[:=]?\s*/, '');
+      if (a.sha256 && !/^[a-f0-9]{64}$/.test(a.sha256)) errors.push(ap + '.sha256: must be 64 hex characters');
       return {
         name: cleanStr(a.name || '', 200) || '',
         type: cleanStr(a.type || '', 40) || '',
@@ -186,6 +191,7 @@ function validateEntry(e, kind, idx, opts) {
     });
   }
   out.sections = [];
+  if (Array.isArray(e.sections) && e.sections.length > 100) errors.push(p + '.sections: at most 100 sections');
   (Array.isArray(e.sections) ? e.sections : []).slice(0, 100).forEach((sec, i) => {
     const r = validateSection(sec, p + '.sections[' + i + ']', kind === 'challenges');
     if (r.errors.length) errors = errors.concat(r.errors);

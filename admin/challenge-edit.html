@@ -116,6 +116,7 @@ A.boot().then(function(ok){
      '</div>'+
      '<div class="inline-acts mt-2">'+
       '<label class="check"><input type="checkbox" data-f="featured"'+(item.featured?' checked':'')+'> <span>'+(ar?'تحدٍّ مميز في الرئيسية':'Featured on home')+'</span></label>'+
+      '<label class="check"><input type="checkbox" data-f="hidden"'+(item.hidden?' checked':'')+'> <span>'+(ar?'مخفي عن الموقع العام':'Hidden from the public site')+'</span></label>'+
       '<label class="check"><input type="checkbox" data-f="sample"'+(item.sample?' checked':'')+'> <span>'+(ar?'وسم «تجريبي» (sample)':'Mark as demo (sample)')+'</span></label>'+
      '</div>'+
     '</section>'+
@@ -138,6 +139,9 @@ A.boot().then(function(ok){
    }).catch(function(){A.toast(A.t('errNet'),'err')});
   };
   paintSecs();paintHints();paintArts();paintFlag();
+  // choosing "Published" must also clear the Hidden flag (duplicates are created hidden), otherwise Publish is a silent no-op
+  var stSel=c.querySelector('[data-f="status"]'),hdBox=c.querySelector('[data-f="hidden"]');
+  if(stSel&&hdBox)stSel.addEventListener('change',function(){if(stSel.value==='published')hdBox.checked=false});
   document.getElementById('save').onclick=save;
   document.getElementById('save-bot').onclick=save;
  }

@@ -29,11 +29,12 @@ A.boot().then(function(me){
    var sub14=(s.chart_days||[]).reduce(function(acc,d){return acc+(d.submissions||0)},0);
    var allContent=[].concat(cols.challenges||[],cols.articles||[],cols.investigations||[]);
    var nowMs=Date.now();
-   var counts={published:0,draft:0,scheduled:0,archived:0};
+   var counts={published:0,draft:0,scheduled:0,archived:0,priv:0};
    allContent.forEach(function(x){
     if(x.hidden||x.status==='archived'||x.availability==='archived')counts.archived++;
     else if(x.status==='draft')counts.draft++;
     else if(x.publish_at&&Date.parse(x.publish_at)>nowMs)counts.scheduled++;
+    else if(x.visibility==='private')counts.priv++;
     else counts.published++;
    });
    var hasSample=(cols.challenges||[]).some(function(ch){return ch.sample===true})||(cols.articles||[]).some(function(a){return a.sample===true});
@@ -66,6 +67,7 @@ A.boot().then(function(me){
       stBox(ar?'منشور':'Published',counts.published,'ok')+
       stBox(ar?'مسودات':'Drafts',counts.draft,'info')+
       stBox(ar?'مجدول':'Scheduled',counts.scheduled,'warn')+
+      stBox(ar?'خاص':'Private',counts.priv,'dim')+
       stBox(ar?'مؤرشف':'Archived',counts.archived,'dim')+
      '</div>'+
      '<div class="mt-4"><h3 class="small dim mb-3">'+(ar?'نتائج المحاولات المسجلة':'Submission outcomes')+'</h3>'+resultChart(s.chart_results||{})+'</div>'+

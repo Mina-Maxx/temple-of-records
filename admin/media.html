@@ -38,6 +38,8 @@ A.boot().then(function(ok){
    var triggerUpload=function(){f.click()};
    document.getElementById('up-btn').onclick=triggerUpload;
    document.getElementById('up').onclick=triggerUpload;
+   document.getElementById('up').ondragover=function(e){e.preventDefault()};
+   document.getElementById('up').ondrop=function(e){e.preventDefault();if(e.dataTransfer&&e.dataTransfer.files.length){f.files=e.dataTransfer.files;f.onchange()}};
    document.getElementById('up').onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();triggerUpload()}};
    f.onchange=function(){
     var file=f.files[0];if(!file)return;
@@ -66,7 +68,7 @@ A.boot().then(function(ok){
      }
      prog(0);
      xhrUpload(false,function(r){
-      if(r._code===200){done2();A.toast(A.t('created'),'ok');load()}
+      if(r._code===200){done2();A.toast(A.t('created')+': '+(r.name||file.name),'ok');load()}
       else if(r._code===409&&r.error==='exists'){
        done2();
        A.modal({title:(ar?'استبدال ملف':'Replace file'),body:(ar?'«'+file.name+'» موجود بالفعل. استبداله؟':'"'+file.name+'" already exists. Replace it?'),danger:true,onConfirm:function(done){

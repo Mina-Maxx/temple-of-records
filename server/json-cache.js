@@ -40,7 +40,7 @@ function invalidateJsonCache(filePath) {
 
 function writeJsonAtomic(filePath, obj) {
   const tmp = filePath + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(obj, null, 1));
+  fs.writeFileSync(tmp, JSON.stringify(obj, null, 1), { mode: 0o600 });
   fs.renameSync(tmp, filePath);
   try {
     const st = fs.statSync(filePath);
@@ -58,7 +58,7 @@ function appendLogRotating(filePath, line, maxBytes) {
     const st = fs.statSync(filePath);
     if (st.size > cap) { try { fs.renameSync(filePath, filePath + '.1'); } catch { /* keep appending */ } }
   } catch { /* file does not exist yet */ }
-  fs.appendFileSync(filePath, line);
+  fs.appendFileSync(filePath, line, { mode: 0o600 });
 }
 
 module.exports = { readJsonCached, invalidateJsonCache, writeJsonAtomic, appendLogRotating };
