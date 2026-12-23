@@ -385,9 +385,10 @@ window.TOR = (function () {
 
   // intro line, filter bar and end-of-list note around a list
   // Shown wherever a collection has no public records yet.
-  function emptyState(title, text) {
+  function emptyState(title, text, art) {
     var ar = lang === 'ar';
     var d = el('div', 'empty-state');
+    if (art) { var ob = el('span', 'obj'); ob.setAttribute('data-obj', art); var oi = el('img'); oi.src = 'assets/obj-' + art + '-still.webp'; oi.alt = ''; ob.appendChild(oi); d.appendChild(ob); }
     d.appendChild(el('h2', '', title));
     d.appendChild(el('p', '', text));
     var row = el('div', 'empty-links');
@@ -432,7 +433,7 @@ window.TOR = (function () {
     box.parentNode.insertBefore(intro, box);
     box.parentNode.insertBefore(bar, box);
     var end = el('div', 'list-end');
-    end.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><ellipse cx="12" cy="13" rx="5" ry="6"/><path d="M12 7V4M9 4h6M7 10 3 8M7 14l-4 1M17 10l4-2M17 14l4 1M12 8v10"/></svg>';
+    end.innerHTML = '<span class="obj" data-obj="scarab"><img src="assets/obj-scarab-still.webp" alt="" width="120" height="120"></span>';
     end.appendChild(el('p', null, kind === 'challenges'
       ? (ar ? 'ستجد تحديات أخرى مكانها هنا.' : 'More challenges will find their place here.')
       : (ar ? 'الأرشيف ينتظر السجل التالي.' : 'The archive awaits its next writeup.')));
@@ -499,7 +500,7 @@ window.TOR = (function () {
     currentChallenge = ch;
     if (!ch) {
       var zm0 = document.getElementById('zone-main');
-      if (zm0) zm0.appendChild(emptyState(lang === 'ar' ? 'لا يوجد تحدٍّ هنا' : 'No challenge here', lang === 'ar' ? 'هذا التحدي غير منشور حاليًا.' : 'This challenge is not published right now.'));
+      if (zm0) zm0.appendChild(emptyState(lang === 'ar' ? 'لا يوجد تحدٍّ هنا' : 'No challenge here', lang === 'ar' ? 'هذا التحدي غير منشور حاليًا.' : 'This challenge is not published right now.', 'anubis'));
       var h1e = document.getElementById('item-title'); if (h1e) h1e.textContent = lang === 'ar' ? 'تحدٍّ غير متاح' : 'Challenge unavailable';
       var cure = document.getElementById('crumb-cur'); if (cure) cure.textContent = lang === 'ar' ? 'غير متاح' : 'Unavailable';
       var toce = document.getElementById('toc'); if (toce) { toce.style.display = 'none'; if (toce.parentNode) toce.parentNode.style.gridTemplateColumns = '1fr'; }
@@ -644,7 +645,7 @@ window.TOR = (function () {
     var invBox = document.getElementById('listing');
     var invList = TOR.visible('investigations');
     if (invBox) {
-      if (!invList.length) invBox.appendChild(emptyState(lang === 'ar' ? 'لا توجد ملفات تحقيق منشورة بعد' : 'No case files published yet', lang === 'ar' ? 'سيضم كل ملف الخط الزمني والسبب الجذري وقواعد الكشف.' : 'Each case file will hold the timeline, the root cause and the detection rules.'));
+      if (!invList.length) invBox.appendChild(emptyState(lang === 'ar' ? 'لا توجد ملفات تحقيق منشورة بعد' : 'No case files published yet', lang === 'ar' ? 'سيضم كل ملف الخط الزمني والسبب الجذري وقواعد الكشف.' : 'Each case file will hold the timeline, the root cause and the detection rules.', 'scales'));
       invList.forEach(function (it) { invBox.appendChild(invCard(it)); });
     }
   }
@@ -812,7 +813,7 @@ window.TOR = (function () {
     var box = document.getElementById('listing');
     var artsL = TOR.visible('articles');
     if (box) {
-      if (!artsL.length) box.appendChild(emptyState(lang === 'ar' ? 'لا توجد كتابات منشورة بعد' : 'No writeups published yet', lang === 'ar' ? 'ستظهر هنا الشروحات التقنية وحلول التحديات.' : 'Technical explanations and challenge solutions will appear here.'));
+      if (!artsL.length) box.appendChild(emptyState(lang === 'ar' ? 'لا توجد كتابات منشورة بعد' : 'No writeups published yet', lang === 'ar' ? 'ستظهر هنا الشروحات التقنية وحلول التحديات.' : 'Technical explanations and challenge solutions will appear here.', 'tablet'));
       artsL.forEach(function (a) { box.appendChild(articleCard(a)); });
       listChrome(box, 'articles', artsL);
     }
@@ -822,7 +823,7 @@ window.TOR = (function () {
     var chsL = TOR.visible('challenges');
     if (box2) {
       box2.className = 'rec-list';
-      if (!chsL.length) box2.appendChild(emptyState(lang === 'ar' ? 'لا توجد تحديات منشورة بعد' : 'No challenges published yet', lang === 'ar' ? 'سيأتي كل تحدٍّ مع أدلته وأسئلته وحل مختوم.' : 'Each challenge will come with its evidence, questions and a sealed walkthrough.'));
+      if (!chsL.length) box2.appendChild(emptyState(lang === 'ar' ? 'لا توجد تحديات منشورة بعد' : 'No challenges published yet', lang === 'ar' ? 'سيأتي كل تحدٍّ مع أدلته وأسئلته وحل مختوم.' : 'Each challenge will come with its evidence, questions and a sealed walkthrough.', 'anubis'));
       chsL.forEach(function (c) { box2.appendChild(challengeRow(c)); });
       listChrome(box2, 'challenges', chsL);
 
@@ -1387,10 +1388,196 @@ window.TOR = (function () {
  var name=s[ar?'name_ar':'name_en'],desc=s[ar?'description_ar':'description_en'];
  if(name)document.querySelectorAll('.brand .name,.brand-name').forEach(e=>e.textContent=name);
  if(desc){var m=document.querySelector('meta[name=description]')||document.createElement('meta');m.name='description';m.content=desc;document.head.appendChild(m)}
- if(s.logo&&TOR.imgOk(s.logo)){var old=document.querySelector('.brand svg');if(old){var im=document.createElement('img');im.src=s.logo;im.alt='';im.style.cssText='width:32px;height:32px;object-fit:contain';old.replaceWith(im)}}
+ if(s.logo&&TOR.imgOk(s.logo)){var old=document.querySelector('.brand svg,.brand .brand-eye');if(old){var im=document.createElement('img');im.src=s.logo;im.alt='';im.style.cssText='width:32px;height:32px;object-fit:contain';old.replaceWith(im)}}
  if(s.favicon&&TOR.imgOk(s.favicon)){var f=document.querySelector('link[rel=icon]')||document.createElement('link');f.rel='icon';f.href=s.favicon;document.head.appendChild(f)}
  if(s.social_image&&TOR.imgOk(s.social_image)){var m=document.createElement('meta');m.setAttribute('property','og:image');m.content=new URL(s.social_image,location.href).href;document.head.appendChild(m)}
  if(s.other_link&&TOR.urlOk(s.other_link)){var box=document.querySelector('.contact-row');if(box){var a=document.createElement('a');a.className='contact-chip linked';a.textContent=ar?'رابط آخر':'Other link';a.href=s.other_link;a.target='_blank';a.rel='noopener noreferrer';box.appendChild(a)}}
 })();
 
 if(document.body.dataset.adminPreview){var banner=document.createElement('div');banner.textContent=document.documentElement.lang==='ar'?'معاينة خاصة للأدمن للمحتوى المحفوظ، قد تشمل مسودات.':'Private admin preview of saved content, may include drafts.';banner.style.cssText='position:fixed;bottom:0;left:0;right:0;z-index:9999;text-align:center;background:#D7B776;color:#251F15;padding:10px;font:14px sans-serif';document.body.appendChild(banner)}
+
+// ===== Living temple: animated scenes, 3D objects, reveals =====
+// Everything here is decoration. Without JS, WebGL or motion the page stays complete and still.
+(function () {
+  var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var saver = navigator.connection && navigator.connection.saveData;
+  var root = document.documentElement;
+  var running = [];
+  var pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+  addEventListener('pointermove', function (e) {
+    pointer.tx = e.clientX / innerWidth * 2 - 1; pointer.ty = e.clientY / innerHeight * 2 - 1;
+  }, { passive: true });
+
+  function watch(node, item) {
+    item.on = false;
+    new IntersectionObserver(function (es) { item.on = es[es.length - 1].isIntersecting; if (item.on) kick(); }, { rootMargin: '60px' }).observe(node);
+    running.push(item);
+  }
+  var raf = 0;
+  function kick() { if (!raf && !document.hidden) raf = requestAnimationFrame(loop); }
+  function loop(t) {
+    raf = 0;
+    pointer.x += (pointer.tx - pointer.x) * .05; pointer.y += (pointer.ty - pointer.y) * .05;
+    var live = false;
+    running.forEach(function (r) { if (r.on) { live = true; r.draw(t / 1000); } });
+    if (live) kick();
+  }
+  document.addEventListener('visibilitychange', kick);
+
+  // --- Scenes: torches burn, code shimmers, dust drifts, the camera breathes ---
+  var VERT = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
+  var FRAG = [
+    'precision highp float;varying vec2 v;uniform sampler2D img,msk;uniform float t,wall;uniform vec2 m,vp,off,scl,px;',
+    'float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}',
+    'float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}',
+    'float dust(vec2 q,float s,float sp){q*=s;q+=vec2(t*sp*.6+sin(t*.2+q.y)*.2,t*sp);vec2 i=floor(q),f=fract(q)-.5;float r=h(i);vec2 o=vec2(r-.5,fract(r*17.)-.5)*.6;float d=length(f-o);return smoothstep(.05+.03*r,0.,d)*step(.62,r)*(.5+.5*sin(t*(.6+r)+r*40.));}',
+    'void main(){',
+    ' vec2 s=vec2(v.x,1.-v.y);vec2 uv=off+s*scl;',
+    ' float dp=clamp(length((uv-vp)*vec2(1.,.8))*1.5,0.,1.);',
+    ' uv=vp+(uv-vp)*(.972+.012*sin(t*.23)*(.4+dp));uv+=m*vec2(.010,.006)*(dp-.25);',
+    ' vec3 k=texture2D(msk,uv).rgb;',
+    ' vec2 fq=uv*vec2(95.,42.);float a=n(fq+vec2(0.,t*3.6)),b=n(fq*2.1+vec2(4.,t*6.2));',
+    ' vec2 w=uv+vec2((a-.5)*.011+(b-.5)*.005,(b-.35)*.016)*k.r;',
+    ' vec3 c=texture2D(img,w).rgb;',
+    ' vec2 cell=floor(uv*vec2(96.,46.));float beat=floor(t*2.2+h(cell)*7.);float r=h(cell+beat*.37);',
+    ' float wl=wall*(1.-step(.5,uv.x)*step(.58,uv.y));',
+    ' float teal=k.g*smoothstep(.02,.2,max(c.g,c.b)-c.r*.9);',
+    ' if(wl>.5&&r>.86){vec3 c2=texture2D(img,uv+vec2((r-.93)*.35,.0)).rgb;c=mix(c,max(c2,c*.35),k.g*step(c.r*1.15,c.g+.03));}',
+    ' float sweep=smoothstep(.10,0.,abs(fract(uv.y*.7+uv.x*.12-t*.09)-.5));',
+    ' c+=c*teal*(sweep*1.5+(r-.5)*.8*wl+.35*sin(t*1.3+uv.x*5.));',
+    ' float fs=.5*n(vec2(t*3.1,uv.x*4.))+.5*n(vec2(t*7.7,uv.x*4.+9.));',
+    ' c*=1.+k.b*(fs-.42)*1.0;c+=vec3(1.,.42,.10)*k.b*k.b*max(0.,fs-.3)*.085;',
+    ' c+=vec3(1.,.55,.16)*k.r*smoothstep(.45,.95,a)*.16;',
+    ' float haze=n(uv*3.+vec2(t*.05,t*.02))*n(uv*6.-vec2(t*.04,0.));c+=vec3(.30,.22,.13)*haze*.13*(1.-dp*.5);',
+    ' vec2 q=vec2(s.x*px.x/px.y,s.y);c+=vec3(1.,.78,.48)*(dust(q,6.,.05)*.34+dust(q+3.1,11.,.08)*.24+dust(q+7.7,19.,.11)*.16);',
+    ' gl_FragColor=vec4(c,1.);}'
+  ].join('\n');
+  // focus point of each picture; wall = has walls of code
+  var SCENES = { hero: [.465, .70, 1], archive: [.8, .4, 0], challenge: [.5, .45, 0], jars: [.5, .5, 0], scribe: [.5, .5, 0], 'vault-open': [.5, .5, 0], 'vault-sealed': [.5, .5, 0] };
+
+  function sceneName(im) { var m = /assets\/([a-z-]+?)(-768)?\.(jpg|webp)/.exec(im.currentSrc || im.src || ''); return m && SCENES[m[1]] ? m[1] : null; }
+  function shader(gl, type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+
+  function bringAlive(im) {
+    var name = sceneName(im); if (!name || im.dataset.live) return;
+    im.dataset.live = '1';
+    var cv = document.createElement('canvas'); cv.className = 'live-scene'; cv.setAttribute('aria-hidden', 'true');
+    var gl = cv.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' });
+    if (!gl) return;
+    var pr = gl.createProgram();
+    gl.attachShader(pr, shader(gl, gl.VERTEX_SHADER, VERT)); gl.attachShader(pr, shader(gl, gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return;
+    gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, 'p');
+    var loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    var U = {}; ['img', 'msk', 't', 'wall', 'm', 'vp', 'off', 'scl', 'px'].forEach(function (k) { U[k] = gl.getUniformLocation(pr, k); });
+    function tex(unit, source) {
+      gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, source);
+      [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(function (w) { gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE); });
+      [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(function (f) { gl.texParameteri(gl.TEXTURE_2D, f, gl.LINEAR); });
+    }
+    var pic = new Image(), mask = new Image(), left = 2;
+    function ready() { if (--left) return; tex(0, pic); tex(1, mask); gl.uniform1i(U.img, 0); gl.uniform1i(U.msk, 1); start(); }
+    pic.onload = mask.onload = ready;
+    pic.src = im.currentSrc || im.src; mask.src = 'assets/' + name + '-live.webp';
+
+    function start() {
+      var host = im.parentNode && im.parentNode.tagName === 'PICTURE' ? im.parentNode.parentNode : im.parentNode;
+      if (!host) return;
+      if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+      var after = im.parentNode.tagName === 'PICTURE' ? im.parentNode : im;
+      host.insertBefore(cv, after.nextSibling);
+      var conf = SCENES[name], ratio = pic.naturalWidth / pic.naturalHeight;
+      function fit() {
+        var w = im.clientWidth, h = im.clientHeight; if (!w || !h) return;   // inside the frame
+        var cs = getComputedStyle(im), p = cs.objectPosition.split(' ').map(parseFloat);
+        cv.style.cssText = 'left:' + (im.offsetLeft + im.clientLeft) + 'px;top:' + (im.offsetTop + im.clientTop) + 'px;width:' + w + 'px;height:' + h + 'px';
+        var d = Math.min(devicePixelRatio || 1, 1.5, 1500 / w); cv.width = Math.round(w * d); cv.height = Math.round(h * d);
+        gl.viewport(0, 0, cv.width, cv.height);
+        var box = w / h, sx = 1, sy = 1; if (box > ratio) sy = ratio / box; else sx = box / ratio;
+        gl.uniform2f(U.scl, sx, sy); gl.uniform2f(U.off, (1 - sx) * (isNaN(p[0]) ? .5 : p[0] / 100), (1 - sy) * (isNaN(p[1]) ? .5 : p[1] / 100));
+        gl.uniform2f(U.px, cv.width, cv.height); gl.uniform2f(U.vp, conf[0], conf[1]); gl.uniform1f(U.wall, conf[2]);
+        kick();
+      }
+      fit(); new ResizeObserver(fit).observe(im);
+      // if the page swaps the picture (vault opening), retire this canvas and start again
+      new MutationObserver(function (_, ob) { ob.disconnect(); item.dead = true; item.on = false; running.splice(running.indexOf(item), 1); cv.remove(); delete im.dataset.live;
+        var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
+        if (im.complete) bringAlive(im); else im.addEventListener('load', function () { bringAlive(im); }, { once: true }); }).observe(im, { attributes: true, attributeFilter: ['src'] });
+      var last = 0, shown = false;
+      var item = { draw: function (t) {
+        if (t - last < 1 / 32) return; last = t;
+        gl.uniform1f(U.t, t % 600); gl.uniform2f(U.m, pointer.x, pointer.y); gl.drawArrays(gl.TRIANGLES, 0, 3);
+        if (!shown) { shown = true; cv.classList.add('on'); }
+      } };
+      cv.addEventListener('webglcontextlost', function () { item.on = false; cv.remove(); });
+      watch(cv, item);
+    }
+  }
+
+  // --- 3D objects: frames rendered from real models, blended so the turn is smooth ---
+  // name: [frames, full turn]
+  var OBJ = { scroll: [24], derrick: [24], anubis: [24], eye: [20], scarab: [20], coin1: [24, 1], coin1p: [24, 1], coin3: [24, 1], coin4: [24, 1], magnifier: [16], scales: [16], tablet: [16] };
+  function turnObject(box, i) {
+    var name = box.getAttribute('data-obj'), o = OBJ[name]; if (!o) return;
+    var N = o[0], full = o[1], sheet = new Image();
+    sheet.onload = function () {
+      var S = sheet.naturalHeight, cv = document.createElement('canvas'); cv.width = cv.height = S; cv.setAttribute('aria-hidden', 'true');
+      var c = cv.getContext('2d'); box.appendChild(cv); box.classList.add('ready');
+      function paint(f) {
+        c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, S, S);
+        var a = Math.floor(f), k = f - a, A = full ? (a % N + N) % N : Math.max(0, Math.min(N - 1, a)), B = full ? (A + 1) % N : Math.min(N - 1, A + 1);
+        c.globalAlpha = 1 - k; c.drawImage(sheet, A * S, 0, S, S, 0, 0, S, S);
+        if (k > .01) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = k; c.drawImage(sheet, B * S, 0, S, S, 0, 0, S, S); }
+      }
+      var host = box.closest('a,li,.card,.honor-card') || box, over = false, hx = 0, pos = (N - 1) / 2, spin0 = -1;
+      host.addEventListener('pointermove', function (e) { if (e.pointerType === 'touch') return; var r = host.getBoundingClientRect(); hx = (e.clientX - r.left) / r.width * 2 - 1; over = true; });
+      host.addEventListener('pointerleave', function () { over = false; });
+      if (full) host.addEventListener('pointerenter', function () { if (spin0 === -2) spin0 = -1; });
+      watch(box, { draw: function (t) {
+        if (full) {
+          if (spin0 === -2) return;
+          if (spin0 === -1) spin0 = t + i * .12;
+          var u = Math.max(0, Math.min(1, (t - spin0) / 2.2)), e = 1 - Math.pow(1 - u, 4);
+          paint(u >= 1 ? 0 : e * N * 2); if (u >= 1) spin0 = -2; return;
+        }
+        var goal = (N - 1) / 2 * (1 + (over ? hx * .95 : .72 * Math.sin(t * .7 + i * 1.7)));
+        pos += (goal - pos) * (over ? .14 : .05); paint(pos);
+      } });
+      paint(full ? 0 : pos);
+    };
+    sheet.src = 'assets/obj-' + name + '.webp';
+  }
+
+  // --- Reveals: only for what is still below the first screen ---
+  function reveals() {
+    var set = document.querySelectorAll('.path,.proof li,.scribe,.honor-card,.about-cards .card,.cv-skill-card,.cv-entry,.rec-row,.papyrus,.empty-state,.reg-head,.sec-h,.paths>h2');
+    var io = new IntersectionObserver(function (es) {
+      var k = 0;
+      es.forEach(function (e) { if (!e.isIntersecting) return; io.unobserve(e.target); e.target.style.transitionDelay = Math.min(k++ * 70, 350) + 'ms'; e.target.classList.add('in');
+        setTimeout(function () { e.target.classList.remove('rise', 'in'); e.target.style.transitionDelay = ''; }, 1300); });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    set.forEach(function (n) { if (n.getBoundingClientRect().top > innerHeight * .95) { n.classList.add('rise'); io.observe(n); } });
+  }
+
+  // --- Torchlight that follows the pointer over stone ---
+  document.addEventListener('pointermove', function (e) {
+    var c = e.target.closest && e.target.closest('.path,.tablet,.honor-card,.about-cards .card,.cv-skill-card,.empty-state'); if (!c) return;
+    var r = c.getBoundingClientRect(); c.style.setProperty('--lx', (e.clientX - r.left) + 'px'); c.style.setProperty('--ly', (e.clientY - r.top) + 'px');
+  }, { passive: true });
+
+  if (still || !window.IntersectionObserver || !window.ResizeObserver) return;
+  root.classList.add('motion');
+  if (matchMedia('(hover:hover)').matches) {   // a torch carried along the wall
+    var torch = document.createElement('div'); torch.className = 'torch'; torch.setAttribute('aria-hidden', 'true'); document.body.appendChild(torch);
+    addEventListener('pointermove', function (e) { torch.classList.add('lit'); torch.style.transform = 'translate(' + e.clientX + 'px,' + e.clientY + 'px)'; }, { passive: true });
+  }
+  reveals();
+  document.querySelectorAll('[data-obj]').forEach(turnObject);
+  if (!saver) document.querySelectorAll('.hero img.bg,.pagehead .banner,.scribe img,.about-hero img,.tablet .scene,#gate-img').forEach(function (im) {
+    if (im.complete && im.naturalWidth) bringAlive(im); else im.addEventListener('load', function () { bringAlive(im); }, { once: true });
+  });
+})();
