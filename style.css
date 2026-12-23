@@ -1372,3 +1372,27 @@ table.artifacts td a.btn-mini.ghost,table.artifacts td a.btn-mini.ghost:hover{co
 .solve-badge{color:#b79a63}
 .papyrus-reader table th{color:#e0c07d}
 .papyrus-reader table td{color:#e6dfcb}
+
+/* ===== v18: visitor paths ===== */
+/* sections with nothing published stay out of menus; data-empty is written by the server */
+body[data-empty~="all"] .when-published,body:not([data-empty~="all"]) .when-empty{display:none!important}
+body[data-empty~="challenges"] :is(nav.main,footer.site nav) a[href^="challenges-"],
+body[data-empty~="investigations"] :is(nav.main,footer.site nav) a[href^="investigations-"],
+body[data-empty~="articles"] :is(nav.main,footer.site nav) a[href^="articles-"]{display:none}
+/* who this is, in the first screen */
+.hero .hero-role{color:#9fe0d4;font-size:16px;font-weight:600;margin:0 auto 8px;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 18px rgba(0,0,0,.75)}
+.hero .hero-cta-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px;margin-top:26px}
+.hero .hero-cta-row .cta{margin-top:0}
+footer.site .foot-contact{margin-top:18px}
+.pagehead:not(.detail) h1{text-transform:uppercase}
+.about-nav a[aria-current]{color:#f0cf8a;box-shadow:inset 0 -2px 0 #d7a24a;border-radius:0}
+.cv-group{font-size:17px;font-weight:600;color:#f0cf8a;margin:0 0 14px;text-align:center}
+.cv-list+.cv-group{margin-top:34px}
+button.contact-chip{font:inherit;font-size:14px;cursor:pointer}
+@media (max-width:760px){
+  .hero .hero-role{font-size:14.5px;max-width:30ch}
+  /* compact entry cards: picture beside the text */
+  .path{display:grid;grid-template-columns:78px minmax(0,1fr);column-gap:14px;align-items:start;padding:8px 4px}
+  .path .obj{width:78px;height:78px;margin:0;grid-row:1/span 3}
+  .path p{margin-bottom:10px}
+}

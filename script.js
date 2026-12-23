@@ -867,9 +867,6 @@ window.TOR = (function () {
     var fc = TOR.visible('challenges').find(function(c){return c.featured}) || TOR.visible('challenges')[0];
     var tab = document.getElementById('feat-challenge');
     var secCh = document.getElementById('challenges'); if (secCh) secCh.hidden = !fc;
-    // Until something is published, the main button leads to the CV instead of an empty archive.
-    var ctaMain = document.querySelector('.hero-cta-row .cta');
-    if (ctaMain && !fc) { ctaMain.removeAttribute('data-ckey'); ctaMain.href = lang === 'ar' ? 'about-ar.html' : 'about-en.html'; ctaMain.textContent = lang === 'ar' ? 'السيرة الذاتية والخبرات' : 'See my work and CV'; }
     if (tab) {
       if (!fc) { tab.style.display = 'none'; }
       else {
@@ -1311,6 +1308,29 @@ window.TOR = (function () {
   });
 })();
 
+// ---------- sections with nothing published stay out of the menus ----------
+(function () {
+  if (!document.body) return;
+  var kinds = ['challenges', 'investigations', 'articles'];
+  var full = kinds.filter(function (k) { return TOR.visible(k).length; });
+  // The server already writes this mark; this covers static hosting and local previews.
+  if (!document.body.hasAttribute('data-empty') && full.length < 3) {
+    var gone = kinds.filter(function (k) { return full.indexOf(k) < 0; });
+    if (!full.length) gone.push('all');
+    document.body.setAttribute('data-empty', gone.join(' '));
+  }
+  // "Open the archive" goes to the first section that has something in it.
+  if (full.length && full[0] !== 'challenges') {
+    var ar = document.documentElement.lang === 'ar';
+    document.querySelectorAll('[data-archive]').forEach(function (a) {
+      a.href = full[0] + (ar ? '-ar.html' : '-en.html');
+      if (!a.classList.contains('cta')) return;
+      a.removeAttribute('data-ckey');
+      a.textContent = full[0] === 'investigations' ? (ar ? 'اقرأ التحقيقات' : 'Read the investigations') : (ar ? 'اقرأ الشروحات' : 'Read the writeups');
+    });
+  }
+})();
+
 // ---------- fixed-field overrides from admin.html (this browser only) ----------
 (function () {
   var page = document.body && document.body.getAttribute('data-page');
@@ -1358,8 +1378,50 @@ window.TOR = (function () {
   var want = /^challenge/.test(page) ? 'challenges' : /^article/.test(page) ? 'articles' : /^investigation/.test(page) ? 'investigations' : /^about/.test(page) ? 'about' : '';
   if (!want) return;
   document.querySelectorAll('header.site nav.main a').forEach(function (a) {
-    if (!a.classList.contains('pill-lang') && (a.getAttribute('href') || '').indexOf(want + '-') === 0) a.setAttribute('aria-current', 'page');
+    var href = a.getAttribute('href') || '';
+    if (!a.classList.contains('pill-lang') && href.indexOf('#') < 0 && href.indexOf(want + '-') === 0) a.setAttribute('aria-current', 'page');
   });
+})();
+
+// ---------- About page: mark the section being read, and copy the email address ----------
+(function () {
+  var bar = document.querySelector('.about-nav');
+  if (bar) {
+    var links = [].slice.call(bar.querySelectorAll('a[href^="#"]'));
+    var spots = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+    var last = -1, queued = false;
+    var mark = function () {
+      queued = false;
+      var line = bar.getBoundingClientRect().bottom + 60, now = -1;
+      spots.forEach(function (el, i) { if (el && el.getBoundingClientRect().top <= line) now = i; });
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) now = links.length - 1;
+      if (now === last) return;
+      last = now;
+      links.forEach(function (a, i) { if (i === now) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+      if (now >= 0) bar.scrollLeft = links[now].offsetLeft - (bar.clientWidth - links[now].offsetWidth) / 2;
+    };
+    var ask = function () { if (!queued) { queued = true; requestAnimationFrame(mark); } };
+    window.addEventListener('scroll', ask, { passive: true });
+    window.addEventListener('resize', ask);
+    mark();
+  }
+  var mail = document.querySelector('a.contact-chip[href^="mailto:"]');
+  if (mail && navigator.clipboard) {
+    var ar = document.documentElement.lang === 'ar';
+    var copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'contact-chip linked';
+    copy.textContent = ar ? 'نسخ البريد' : 'Copy email';
+    copy.setAttribute('aria-live', 'polite');
+    copy.addEventListener('click', function () {
+      navigator.clipboard.writeText(mail.getAttribute('href').replace(/^mailto:/, '').split('?')[0]).then(function () {
+        copy.textContent = ar ? 'تم النسخ' : 'Copied';
+      }, function () {
+        copy.textContent = ar ? 'تعذر النسخ' : 'Could not copy';
+      }).then(function () { setTimeout(function () { copy.textContent = ar ? 'نسخ البريد' : 'Copy email'; }, 2000); });
+    });
+    mail.parentNode.appendChild(copy);
+  }
 })();
 
 // ---------- mobile hamburger navigation ----------

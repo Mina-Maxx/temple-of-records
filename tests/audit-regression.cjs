@@ -48,6 +48,14 @@ function start(root, dataDir, port, extra) {
   const feed = String(seo.renderFeed('en', seoDir, false));
   check(!/<updated>(?!\d{4}-\d{2}-\d{2}T)/.test(feed), 'feed dates are always valid');
 
+  // ---- Menus never lead to an empty section ----
+  const home = fs.readFileSync(path.join(src, 'index-en.html'), 'utf8');
+  const bodyTag = h => /<body[^>]*>/.exec(h)[0];
+  check(bodyTag(seo.injectStaticMeta(home, seoDir, false, '/index-en.html')).includes('data-empty="challenges investigations"'), 'empty sections are marked, published ones are not');
+  const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'temple-audit-bare-'));
+  check(bodyTag(seo.injectStaticMeta(home, bare, false, '/index-en.html')).includes('data-empty="challenges investigations articles all"'), 'a site with nothing published is marked "all"');
+  check(bodyTag(detail.html).includes('data-empty="challenges investigations"'), 'detail pages carry the same mark');
+
   // ---- Browser code ----
   const js = fs.readFileSync(path.join(src, 'script.js'), 'utf8');
   check(/!badges\.length && !currentChallenge/.test(js), 'a solve is restored on the challenge page itself');

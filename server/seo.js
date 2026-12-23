@@ -106,7 +106,7 @@ function injectDetailMeta(html, pathname, url, root, dataDir, arabicEnabled = tr
   const fullTitle = rawTitle + ' · ' + siteName;
   const desc = plainText(loc(item.meta_description, lang, arabicEnabled) || loc(item.excerpt, lang, arabicEnabled) || loc(item.summary, lang, arabicEnabled) || loc(item.description, lang, arabicEnabled), 160);
 
-  let out = html
+  let out = markEmptySections(html, dataDir, arabicEnabled)
     .replace(/<title>[\s\S]*?<\/title>/i, () => '<title>' + escHtml(fullTitle) + '</title>')   // function form: "$" in a title is literal
     .replace(/<meta\s+name=["']description["'][^>]*>\s*/gi, '');
 
@@ -157,6 +157,16 @@ function injectDetailMeta(html, pathname, url, root, dataDir, arabicEnabled = tr
   return { status: 200, html: out };
 }
 
+// Marks <body> with the sections that have nothing published, so menus never lead to an empty room.
+// The marks disappear by themselves with the first published record.
+function markEmptySections(html, dataDir, arabicEnabled) {
+  const cols = visibility.publicCollections(loadCollections(dataDir));
+  const empty = ['challenges', 'investigations', 'articles'].filter(k => !(cols[k] || []).some(x => hasPage(x, arabicEnabled)));
+  if (!empty.length) return html;
+  if (empty.length === 3) empty.push('all');
+  return html.replace(/<body\b/i, () => '<body data-empty="' + empty.join(' ') + '"');
+}
+
 function injectStaticMeta(html, dataDir, arabicEnabled = true, pathname = '') {
   const cfg = loadSettings(dataDir);
   const baseUrl = validBaseUrl(cfg);
@@ -167,6 +177,7 @@ function injectStaticMeta(html, dataDir, arabicEnabled = true, pathname = '') {
       .replace(/<link\s+rel=["']alternate["'][^>]*hreflang=[^>]*>\s*/gi, '')
       .replace(/<meta\s+(?:property|name)=["'](?:og:url|og:image|twitter:image)["'][^>]*>\s*/gi, '');
   out = out.replace(/\n?<!-- seo:start -->[\s\S]*?<!-- seo:end -->/g, '');
+  out = markEmptySections(out, dataDir, arabicEnabled);
   const seoCfg = loadSeo(dataDir);
   const lang = (arabicEnabled && /-ar\.html$/.test(pathname)) ? 'ar' : 'en';
   const d = (seoCfg && seoCfg[lang]) || {};
