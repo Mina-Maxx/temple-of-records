@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>إدارة المعبد — نظرة عامة</title>
+<title>إدارة المعبد — الرئيسية</title>
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Cinzel:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -17,95 +17,36 @@ A.boot().then(function(me){
  if(!me)return;
  A.shell('dashboard','<b>'+A.t('nDash')+'</b>',function(c){
   var ar=A.lang()==='ar';
-  var todayStr=new Date().toLocaleDateString(ar?'ar-EG-u-nu-latn':'en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   Promise.all([
    A.api('/admin/api/stats'),
-   A.api('/admin/api/audit'),
    A.api('/admin/api/content'),
-   A.api('/admin/api/submissions'),
    fetch('/health').then(function(r){return r.ok?r.json():null}).catch(function(){return null})
   ]).then(function(rs){
-   var s=rs[0],au=(rs[1].audit||[]).slice(0,8),cols=(rs[2]&&rs[2].collections)||{},subs=(rs[3].submissions||[]).slice(0,8),hlth=rs[4];
-   var sub14=(s.chart_days||[]).reduce(function(acc,d){return acc+(d.submissions||0)},0);
-   var allContent=[].concat(cols.challenges||[],cols.articles||[],cols.investigations||[]);
-   var nowMs=Date.now();
-   var counts={published:0,draft:0,scheduled:0,archived:0,priv:0};
-   allContent.forEach(function(x){
-    if(x.hidden||x.status==='archived'||x.availability==='archived')counts.archived++;
-    else if(x.status==='draft')counts.draft++;
-    else if(x.publish_at&&Date.parse(x.publish_at)>nowMs)counts.scheduled++;
-    else if(x.visibility==='private')counts.priv++;
-    else counts.published++;
-   });
-   var hasSample=(cols.challenges||[]).some(function(ch){return ch.sample===true})||(cols.articles||[]).some(function(a){return a.sample===true});
-   var sf=document.getElementById('side-foot');
-   if(sf&&hasSample){var sp=document.createElement('span');sp.className='dim';sp.textContent=A.t('demoNote');sf.appendChild(sp)}
-
+   var s=rs[0]||{},cols=(rs[1]&&rs[1].collections)||{},hlth=rs[2];
+   var K=[['investigations','nInv','search','qInv','investigations.html','investigations.html?edit=1',function(id){return 'investigations.html?edit=1&id='+id}],
+          ['articles','nArticles','doc','qArt','articles.html','article-edit.html',function(id){return 'article-edit.html?id='+id}],
+          ['challenges','nChallenges','flag','qChal','challenges.html','challenge-edit.html',function(id){return 'challenge-edit.html?id='+id}]];
+   var why={investigations:ar?'قضية كاملة: اللي حصل، والنتايج، وقواعد الكشف':'A full case: what happened, findings, detection rules',articles:ar?'شرح أو حل تحدي. تقدر تلصقه جاهز':'An explanation or a solution. You can paste it ready-made',challenges:ar?'تحدي بفلاج يحله الزوار':'A challenge with a flag for visitors'};
+   var drafts=[];
+   K.forEach(function(k){(cols[k[0]]||[]).forEach(function(it){var st=A.stateOf(k[0],it);if(st==='draft'||st==='sched')drafts.push({it:it,st:st,k:k})})});
+   drafts.sort(function(a,b){return String(b.it.updated_at||b.it.date||'').localeCompare(String(a.it.updated_at||a.it.date||''))});
+   function name(it){var ti=it.title&&typeof it.title==='object'?it.title:{ar:it.title_ar,en:it.title_en};return (ar&&A.arabicEnabled()&&ti.ar)||ti.en||it.id}
    c.innerHTML=
-   '<div class="dash-welcome"><div>'+
-    '<div class="kicker">'+A.esc(A.t('brandSub'))+'</div>'+
-    '<h1>'+(ar?'مرحبًا، ':'Welcome, ')+A.esc(me.username||'admin')+'</h1>'+
-    '<div class="dash-date">'+A.esc(todayStr)+' · '+A.esc(A.t('dashWelcome'))+'</div>'+
-   '</div>'+
-   '<div class="acts">'+
-    '<a class="btn primary" href="investigations.html?edit=1">'+A.icon('search',15)+A.esc(A.t('qInv'))+'</a>'+
-    '<a class="btn ghost" href="challenge-edit.html">'+A.icon('flag',15)+A.esc(A.t('qChal'))+'</a>'+
-    '<a class="btn ghost" href="article-edit.html">'+A.icon('doc',15)+A.esc(A.t('qArt'))+'</a>'+
-   '</div></div>'+
-
-   '<section aria-label="KPIs" class="grid-stats">'+
-    stat(A.t('sInv'),s.investigations||0,(ar?'منشور: ':'Public: ')+(s.investigations_public||0),'search')+
-    stat(A.t('sChal'),s.challenges||0,A.t('sAvail')+': '+(s.challenges_available||0),'flag')+
-    stat(A.t('sArt'),s.articles||0,(ar?'منشور بالمحتوى':'Editorial writeups'),'doc')+
-    stat(A.t('sSolves'),s.total_solves||0,(ar?'عبر ':'Across ')+(s.players||0)+' '+(ar?'لاعب':'players'),'key')+
-    stat(A.t('sSubs'),sub14,(ar?'الإجمالي الكلي: ':'All-time total: ')+(s.total_submissions||0),'send')+
-   '</section>'+
-
-   '<div class="dash-grid">'+
-    '<section class="panel"><h2>'+(ar?'حالة المحتوى':'Content overview by status')+'</h2><p class="sub">'+(ar?'توزيع التحديات والرايتبس والتحقيقات حسب النشر.':'Distribution across Challenges, Writeups, and Investigations.')+'</p>'+
-     '<div class="status-bars">'+
-      stBox(ar?'منشور':'Published',counts.published,'ok')+
-      stBox(ar?'مسودات':'Drafts',counts.draft,'info')+
-      stBox(ar?'مجدول':'Scheduled',counts.scheduled,'warn')+
-      stBox(ar?'خاص':'Private',counts.priv,'dim')+
-      stBox(ar?'مؤرشف':'Archived',counts.archived,'dim')+
-     '</div>'+
-     '<div class="mt-4"><h3 class="small dim mb-3">'+(ar?'نتائج المحاولات المسجلة':'Submission outcomes')+'</h3>'+resultChart(s.chart_results||{})+'</div>'+
-    '</section>'+
-    '<section class="panel"><h2>'+(ar?'المحاولات والحلول — آخر 14 يومًا':'Activity — last 14 days')+'</h2><p class="sub">'+(ar?'الذهبي للمحاولات والتيل للحلول الصحيحة.':'Gold bars show total attempts; teal shows solves.')+'</p>'+
-     dualChart(s.chart_days||[])+
-    '</section>'+
-    '<section class="panel"><h2>'+(ar?'الحلول لكل تحدٍّ':'Solves per challenge')+'</h2><p class="sub">'+(ar?'إجمالي الحلول المعتمدة لكل معمل.':'Accepted solves recorded per challenge ID.')+'</p>'+
-     solveChart(s.chart_solves||{})+
-    '</section>'+
-    '<section class="panel"><h2>'+A.t('health')+'</h2><p class="sub">'+(ar?'البيانات المباشرة من الخادم والمخزن.':'Live readings from /health and runtime store.')+'</p>'+
-     '<dl class="kv">'+
-      '<dt>/health</dt><dd>'+(hlth&&hlth.status==='ok'?A.badge('ok','ok')+' <span class="mono small dim">uptime '+fmtUptime(hlth.uptime||0)+'</span>':A.badge(ar?'غير متاح':'unreachable','err'))+'</dd>'+
-      '<dt>'+A.t('sChal')+'</dt><dd>'+(s.challenges_available||0)+' / '+(s.challenges||0)+' '+A.esc(A.t('stAvail'))+' ('+(s.challenges_preparation||0)+' '+A.esc(A.t('stPrep'))+')</dd>'+
-      '<dt>'+(ar?'بيانات تجريبية':'Sample records')+'</dt><dd>'+(hasSample?A.badge(A.t('stDemo'),'warn'):A.badge(ar?'لا يوجد':'None','ok'))+'</dd>'+
-      '<dt>'+(ar?'الأدلة الخارجية':'External evidence')+'</dt><dd class="mono">'+(s.evidence_count||0)+' '+(ar?'رابطًا (0 بايت مستضاف)':'links (0 hosted bytes)')+'</dd>'+
-      '<dt>'+A.t('nFlags')+'</dt><dd>'+A.badge('scrypt / SHA-256','info')+'</dd>'+
-     '</dl>'+
-    '</section>'+
-   '</div>'+
-
-   '<div class="dash-grid">'+
-    '<section>'+
-     '<div class="inline-acts mb-3" style="justify-content:space-between"><h2>'+A.t('recentAct')+'</h2><a class="small" href="audit.html">'+(ar?'عرض الكل ←':'View all →')+'</a></div>'+
-     '<div class="tbl-wrap">'+(au.length?'<table class="tbl"><thead><tr><th scope="col">'+A.t('auditTs')+'</th><th scope="col">'+A.t('auditAction')+'</th><th scope="col">'+A.t('auditEntity')+'</th><th scope="col">'+A.t('auditRes')+'</th></tr></thead><tbody>'+
-      au.map(function(a){var al=A.actLabel(a.action),rl=A.resLabel(a.result);return '<tr><td class="small dim">'+A.fmtTs(a.ts)+'</td><td>'+A.esc(al)+'</td><td class="mono small">'+A.esc(a.entity)+'</td><td>'+(a.result==='ok'?A.badge(rl,'ok'):A.badge(rl,a.result==='failed'?'err':'info'))+'</td></tr>'}).join('')+
-     '</tbody></table>':'<div class="empty"><div class="ic">'+A.icon('list',20)+'</div><h3>'+A.t('empty')+'</h3></div>')+'</div>'+
-    '</section>'+
-    '<section>'+
-     '<div class="inline-acts mb-3" style="justify-content:space-between"><h2>'+A.t('nSubs')+'</h2><a class="small" href="submissions.html">'+(ar?'عرض الكل ←':'View all →')+'</a></div>'+
-     '<div class="tbl-wrap">'+(subs.length?'<table class="tbl"><thead><tr><th scope="col">'+A.t('auditTs')+'</th><th scope="col">'+(ar?'اللاعب':'Player')+'</th><th scope="col">'+(ar?'التحدي':'Challenge')+'</th><th scope="col">'+A.t('auditRes')+'</th></tr></thead><tbody>'+
-      subs.map(function(r){return '<tr><td class="small dim">'+A.fmtTs(r.ts)+'</td><td>'+A.esc(r.name||(ar?'مجهول':'Anonymous'))+'</td><td class="mono small">'+A.esc(r.challenge)+'</td><td>'+(r.result==='correct'?A.badge(A.resLabel('correct'),'ok'):r.result==='already'?A.badge(A.resLabel('already'),'info'):r.result==='rate_limited'?A.badge(A.resLabel('rate_limited'),'warn'):A.badge(A.resLabel(r.result),'err'))+'</td></tr>'}).join('')+
-     '</tbody></table>':'<div class="empty"><div class="ic">'+A.icon('send',20)+'</div><h3>'+A.t('empty')+'</h3></div>')+'</div>'+
-    '</section>'+
-   '</div>';
+   '<div class="page-head"><div class="page-head-main"><h1>'+(ar?'عايز تكتب إيه؟':'What do you want to write?')+'</h1></div></div>'+
+   '<div class="starts">'+K.map(function(k){return '<a class="start" href="'+k[5]+'">'+A.art(k[2],72)+'<b>'+A.t(k[3])+'</b><span>'+A.esc(why[k[0]])+'</span></a>'}).join('')+'</div>'+
+   (drafts.length?'<section class="home-sec"><h2>'+(ar?'كمّل اللي بدأته':'Pick up where you left off')+'</h2><ul class="clist">'+drafts.slice(0,5).map(function(d){return '<li><a class="cl-main" href="'+d.k[6](encodeURIComponent(d.it.id))+'"><b>'+A.esc(name(d.it))+'</b><small>'+A.stateBadge(d.st)+' <span>'+A.esc(A.t(d.k[1]))+'</span></small></a><a class="btn sm ghost" href="'+d.k[6](encodeURIComponent(d.it.id))+'" aria-label="'+A.esc((ar?'كمّل ':'Continue ')+name(d.it))+'">'+(ar?'كمّل':'Continue')+'</a></li>'}).join('')+'</ul></section>':'')+
+   '<section class="home-sec"><h2>'+(ar?'اللي ظاهر على الموقع':'What the site shows')+'</h2>'+
+    '<ul class="clist">'+K.map(function(k){var n=(cols[k[0]]||[]).filter(function(it){return A.stateOf(k[0],it)==='live'}).length;
+     return '<li><a class="cl-main" href="'+k[4]+'"><b>'+A.t(k[1])+'</b><small>'+(n?A.badge((ar?'منشور: ':'Published: ')+n,'ok'):A.badge(ar?'فاضي':'Empty','dim')+' <span>'+(ar?'مش ظاهر في قائمة الموقع لحد ما تنشر أول حاجة':'Hidden from the site menu until you publish something')+'</span>')+'</small></a></li>'}).join('')+'</ul></section>'+
+   '<details class="panel step"><summary><span class="st-t"><b>'+(ar?'الأرقام والإحصائيات':'Numbers')+'</b><small>'+(ar?'حلول الزوار ومحاولاتهم وحالة الخادم':'Visitor solves, attempts and server status')+'</small></span></summary><div class="st-b">'+
+    '<div class="grid-stats">'+stat(A.t('sSolves'),s.total_solves||0,'','key')+stat(ar?'كل المحاولات':'All attempts',s.total_submissions||0,'','send')+stat(A.t('sPlayers'),s.players||0,'','users')+'</div>'+
+    '<div class="dash-grid mt-4"><div><h3 class="mb-3">'+(ar?'آخر 14 يوم: الدهبي محاولات، والتركواز حلول':'Last 14 days: gold is attempts, teal is solves')+'</h3>'+dualChart(s.chart_days||[])+'</div>'+
+    '<div><h3 class="mb-3">'+(ar?'الحلول لكل تحدي':'Solves per challenge')+'</h3>'+solveChart(s.chart_solves||{})+'</div></div>'+
+    '<div class="mt-4">'+resultChart(s.chart_results||{})+'</div>'+
+    '<p class="mt-4">'+(ar?'الخادم: ':'Server: ')+(hlth&&hlth.status==='ok'?A.badge(ar?'شغال':'Running','ok')+' <span class="mono small dim" dir="ltr">'+fmtUptime(hlth.uptime||0)+'</span>':A.badge(ar?'مش بيرد':'Not responding','err'))+'</p>'+
+   '</div></details>';
   }).catch(function(){c.innerHTML='<div class="panel"><div class="empty"><h3>'+A.t('errNet')+'</h3></div></div>'});
  });
- function stBox(lbl,n,kind){return '<div class="status-pill"><div class="n">'+n+'</div><div class="lbl">'+A.badge(lbl,kind)+'</div></div>'}
  function stat(k,v,d,i){return '<div class="stat">'+(i?A.art(i,54):'')+'<div class="k">'+A.esc(k)+'</div><div class="v">'+v+'</div>'+(d?'<div class="d">'+A.esc(d)+'</div>':'')+'</div>'}
  function fmtUptime(sec){var h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;return h?h+'h '+m+'m':m?m+'m '+s+'s':s+'s'}
  function dualChart(days){

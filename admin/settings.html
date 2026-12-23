@@ -21,13 +21,12 @@ A.boot().then(function(ok){
    var fields=j.fixedFields||[],vals=j.fixed||{};
    var groups={};fields.forEach(function(f){(groups[f.group]=groups[f.group]||[]).push(f)});
    var changed={};
-   var html='<div class="page-head"><div class="page-head-main"><h1>'+A.t('nSettings')+'</h1><span class="sub">'+(ar?'الهوية والمظهر وSEO ونصوص الواجهة الثابتة وكلمة المرور.':'Site identity, SEO tags, localized fixed copy, and password management.')+'</span></div></div>'+
-   '<div class="jump-sticky"><nav class="jump" aria-label="Settings sections">'+
-    '<a href="#site-config">'+(ar?'الهوية والمظهر':'Identity & appearance')+'</a>'+
-    '<a href="#seo-section">SEO</a>'+
-    '<a href="#fixed-texts">'+(ar?'النصوص الثابتة':'Fixed texts')+'</a>'+
-    '<a href="#pw-section">'+(ar?'الأمان وكلمة المرور':'Security & password')+'</a>'+
-   '</nav></div>';
+   // field names arrive in Arabic from the server; these are their English names
+   var EN_G={index:'Home page',challenges:'Challenges page',articles:'Writeups page',about:'About page and contact'};
+   var EN_F={'hero-kicker':'Small line above the title','hero-title':'Main title','hero-sub':'Line under the title','hero-cta':'Main button','about-title':'Name / section title','about-text':'Short introduction','page-title':'Page title','page-sub':'Line under the title','about-intro':'Introduction','c1-title':'Card 1 title','c1-text':'Card 1 text','c2-title':'Card 2 title','c2-text':'Card 2 text','c3-title':'Card 3 title','c3-text':'Card 3 text','contact-github':'GitHub link','contact-linkedin':'LinkedIn link','contact-email':'Email','sec1-kick':'Small line above the cards','sec1-title':'Cards section title','cred-kick':'Small line above achievements','cred-title':'Achievements title','contact-title':'Contact title'};
+   var anyLive=['investigations','articles','challenges'].some(function(k){return ((j.collections||{})[k]||[]).some(function(it){return A.stateOf(k,it)==='live'})});
+   var html='<div class="page-head"><div class="page-head-main"><h1>'+A.t('nSettings')+'</h1></div></div>'+
+   '<div class="chips set-tabs" role="group" aria-label="'+(ar?'أقسام الإعدادات':'Settings sections')+'">'+[['fixed-texts',ar?'نصوص الموقع':'Site texts'],['site-config',ar?'الهوية والمظهر':'Identity and look'],['seo-section',ar?'ظهور جوجل':'Google listing'],['pw-section',ar?'كلمة المرور':'Password']].map(function(x){return '<button type="button" class="chip" data-tab="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
 
    var configFields=[['name_ar','اسم الموقع (عربي)','Website name AR'],['name_en','اسم الموقع (إنجليزي)','Website name EN'],['description_ar','وصف الموقع (عربي)','Website description AR'],['description_en','وصف الموقع (إنجليزي)','Website description EN'],['logo','مسار الشعار','Logo path'],['favicon','مسار الأيقونة','Favicon path'],['social_image','صورة المشاركة','Social sharing image'],['other_link','رابط آخر https','Other link https'],['base_url','نطاق الموقع https للـ sitemap','Site origin https (for sitemap)'],['gold','اللون الذهبي #HEX','Gold accent #HEX']];
    html+='<section class="panel" id="site-config"><h2>'+(ar?'إعدادات الهوية والمظهر':'Identity and appearance')+'</h2><p class="sub">'+(ar?'الروابط الخارجية لا تُفحص تلقائيًا. RTL يتبع اللغة تلقائيًا.':'External links are not verified automatically. RTL follows the selected language.')+'</p>'+
@@ -48,7 +47,7 @@ A.boot().then(function(ok){
 
    html+='<div id="fixed-texts">';
    Object.keys(groups).forEach(function(g){
-    html+='<section class="panel"><h2>'+A.esc(g)+'</h2>';
+    html+='<details class="panel step"'+(g===Object.keys(groups)[0]?' open':'')+'><summary><span class="st-t"><b>'+A.esc(ar?g:(EN_G[groups[g][0].page]||g))+'</b></span></summary><div class="st-b">';
     groups[g].forEach(function(f){
      var base=f.page+'-',sfx=':'+f.key;
      // long or multi-line texts need a textarea: a one-line input drops the line breaks
@@ -56,11 +55,11 @@ A.boot().then(function(ok){
       return (/\n/.test(v)||v.length>70||/title$|text$|intro$|sub$/.test(f.key))
        ?'<textarea class="input'+cls+'"'+dir+' rows="'+(v.length>140?5:2)+'" data-k="'+k+'" placeholder="'+ph+'">'+A.esc(v)+'</textarea>'
        :'<input class="input'+cls+'"'+dir+' data-k="'+k+'" value="'+A.esc(v)+'" placeholder="'+ph+'">'};
-     html+='<div class="field"><label>'+A.esc(f.label||f.key)+'</label><div class="row2">'+
+     html+='<div class="field"><label>'+A.esc(ar?(f.label||f.key):(EN_F[f.key]||f.key))+'</label><div class="row2">'+
       box(' ar-only','',base+'ar'+sfx,'العربية')+box('',' dir="ltr"',base+'en'+sfx,'English')+
-     '</div></div>';
+     '</div>'+(f.page==='index'&&/^hero-(sub|cta)$/.test(f.key)&&!anyLive?'<p class="hint">'+(ar?'هيظهر بعد ما تنشر أول محتوى. لحد وقتها الرئيسية بتعرض تعريف بيك.':'Shown once you publish something. Until then the home page introduces you.')+'</p>':'')+'</div>';
     });
-    html+='</section>';
+    html+='</div></details>';
    });
    html+='</div>';
    html+='<div class="savebar" id="savebar"><span class="small" id="chgcount"></span><span style="flex:1"></span><button type="button" class="btn ghost" id="revert">'+A.t('cancel')+'</button><button type="button" class="btn primary" id="saveall">'+A.t('save')+'</button></div>';
@@ -73,6 +72,10 @@ A.boot().then(function(ok){
     '</div><button type="button" class="btn danger" id="pw-save">'+(ar?'تغيير كلمة المرور':'Change password')+'</button></section>';
 
    c.innerHTML=html;
+   var tabs=c.querySelectorAll('[data-tab]');
+   function show(k){tabs.forEach(function(b){var on=b.dataset.tab===k;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);document.getElementById(b.dataset.tab).hidden=!on})}
+   tabs.forEach(function(b){b.onclick=function(){show(b.dataset.tab);history.replaceState(null,'','#'+b.dataset.tab)}});
+   show([].some.call(tabs,function(b){return '#'+b.dataset.tab===location.hash})?location.hash.slice(1):'fixed-texts');
    var wasArabic=false;
    function syncArabicUi(){var chk=document.getElementById('cfg-arabic-enabled'),dl=document.getElementById('cfg-default-lang');if(chk&&dl){dl.disabled=!chk.checked;dl.style.opacity=chk.checked?'1':'0.5'}}
    document.getElementById('cfg-save').disabled=true;   // don't allow saving blank fields before they have loaded

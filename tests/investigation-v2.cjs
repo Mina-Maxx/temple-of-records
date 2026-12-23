@@ -21,7 +21,7 @@ const check = (c, m) => { assert(c, m); passed++; console.log('PASS', m); };
   const serverKeys = new Set([...block.matchAll(/\{ k: '([a-z_]+)', t: '([a-z0-9]+)'/g)].map(m => m[1]));
   const fStart = htmlSrc.search(/fields:\[\s*\{k:'g_overview'/);
   const fieldsHtml = htmlSrc.slice(fStart, htmlSrc.indexOf(']});', fStart));
-  const editorTop = [...fieldsHtml.matchAll(/\{k:'([a-z_]+)',t:'(group|bi|str|enum|tags|rows|entries|links|code)'/g)].filter(m => m[2] !== 'group').map(m => m[1]);
+  const editorTop = [...fieldsHtml.matchAll(/\{k:'([a-z_]+)',t:'(group|bi|str|enum|tags|rows|entries|links|code|day|when)'/g)].filter(m => m[2] !== 'group').map(m => m[1]);
   const editorKeys = new Set(editorTop.filter(k => serverKeys.has(k)));
   const topLevelServer = ['title', 'slug', 'summary', 'status', 'visibility', 'date', 'tags', 'attack', 'use_case', 'lab_environment', 'lab_components',
     'evidence_register', 'evidence', 'timeline', 'analysis', 'findings', 'findings_list', 'root_cause', 'mitre_mapping', 'detection_engineering', 'detections', 'lessons_learned', 'links'];

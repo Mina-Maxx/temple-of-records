@@ -17,23 +17,24 @@ A.boot().then(function(ok){
  if(!ok)return;
  A.shell('media','<b>'+A.t('nMedia')+'</b>',function(c){
   var ar=A.lang()==='ar';
-  var all=[],q='';
+  var all=[],q='',showAll=false;
   function fmtB(n){return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB'}
   function paint(){
-   var rows=all.filter(function(m){return !q||m.name.toLowerCase().indexOf(q)>=0});
-   c.innerHTML='<div class="page-head"><div class="page-head-main"><h1>'+A.t('nMedia')+'</h1><span class="sub">'+(ar?'صور الصفحات المحفوظة في مجلد البيانات الدائم (TOR_DATA_DIR/assets) مع حماية الأصول المدمجة.':'Site media stored in persistent TOR_DATA_DIR/assets alongside read-only built-in assets.')+'</span></div>'+
+   var rows=all.filter(function(m){return (showAll||!m.builtin||m.overridden)&&!A.isCopy(m,all)&&(!q||m.name.toLowerCase().indexOf(q)>=0)});
+   c.innerHTML='<div class="page-head"><div class="page-head-main"><h1>'+A.t('nMedia')+'</h1></div>'+
    '<div class="acts"><button type="button" class="btn primary" id="up-btn">'+A.icon('img',15)+(ar?'رفع صورة':'Upload image')+'</button></div></div>'+
    '<div class="upzone" id="up" role="button" tabindex="0">'+A.icon('img',24)+'<div class="mt-2">'+(ar?'اسحب أو اضغط لرفع صورة (jpg · png · gif · webp — بحد أقصى 4MB)':'Click to upload an image (jpg · png · gif · webp — max 4 MB)')+'</div><input type="file" id="f" accept=".jpg,.jpeg,.png,.gif,.webp" hidden></div>'+
-   '<div class="frow"><input class="input searchbar" id="q" type="search" aria-label="'+A.esc(A.t('search'))+'" placeholder="'+A.esc(A.t('search'))+'" value="'+A.esc(q)+'"><span class="count-pill">'+rows.length+' / '+all.length+'</span></div>'+
+   '<div class="frow"><input class="input searchbar" id="q" type="search" aria-label="'+A.esc(A.t('search'))+'" placeholder="'+A.esc(A.t('search'))+'" value="'+A.esc(q)+'"><label class="check"><input type="checkbox" id="all"'+(showAll?' checked':'')+'> <span>'+(ar?'اعرض صور الموقع الأصلية كمان':'Show the built-in site images too')+'</span></label></div>'+
    '<div class="mgrid">'+(rows.length?rows.map(function(m){
     var statusBadge=m.overridden?A.badge(ar?'مستبدلة':'Overridden','warn'):(m.builtin?A.badge(ar?'مدمجة':'Built-in','dim'):A.badge(ar?'مرفوعة':'Uploaded','ok'));
     return '<div class="mcard"><div class="pv">'+(m.kind==='image'?'<img src="../assets/'+A.esc(m.name)+'" alt="'+A.esc(m.name)+'" loading="lazy">':A.icon('doc',26))+'</div>'+
     '<div class="meta"><div class="nm">'+A.esc(m.name)+'</div><div class="dt">'+fmtB(m.bytes)+' · '+A.fmtTs(m.mtime)+'</div><div class="mb-3">'+statusBadge+'</div>'+
     '<div class="acts"><button type="button" class="btn sm ghost" data-cp="'+A.esc(m.name)+'">'+(ar?'نسخ المسار':'Copy path')+'</button>'+
     (m.builtin&&!m.overridden?'':'<button type="button" class="btn sm danger" data-del="'+A.esc(m.name)+'">'+(m.overridden?(ar?'استعادة الأصل':'Restore original'):A.t('del'))+'</button>')+'</div></div></div>';
-   }).join(''):'<div class="empty" style="grid-column:1/-1"><div class="ic">'+A.icon('img',22)+'</div><h3>'+A.t('empty')+'</h3></div>')+'</div>';
+   }).join(''):'<div class="empty" style="grid-column:1/-1"><div class="ic">'+A.icon('img',22)+'</div><h2>'+(ar?'لسه ما رفعتش صور':'No uploaded images yet')+'</h2></div>')+'</div>';
 
    document.getElementById('q').oninput=function(){q=this.value.toLowerCase();paint();var el=document.getElementById('q');el.focus();el.setSelectionRange(el.value.length,el.value.length)};
+   document.getElementById('all').onchange=function(){showAll=this.checked;paint()};
    var f=document.getElementById('f');
    var triggerUpload=function(){f.click()};
    document.getElementById('up-btn').onclick=triggerUpload;

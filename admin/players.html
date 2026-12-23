@@ -39,7 +39,7 @@ A.boot().then(function(ok){
        '<button type="button" class="btn sm '+(p.disabled?'ghost':'danger')+'" data-tgl="'+A.esc(p.identity)+'" data-on="'+(p.disabled?'0':'1')+'">'+(p.disabled?(ar?'تفعيل':'Enable'):(ar?'تعطيل':'Disable'))+'</button>'+
       '</div></td></tr>';
      }).join('')+
-    '</tbody></table>':'<div class="empty"><div class="ic">'+A.icon('users',22)+'</div><h3>'+A.t('empty')+'</h3><p>'+(ar?'يظهر اللاعبون بعد أول حل ناجح.':'Players appear after their first recorded activity.')+'</p></div>')+'</div>';
+    '</tbody></table>':'<div class="empty"><div class="ic">'+A.icon('users',22)+'</div><h2>'+A.t('empty')+'</h2><p>'+(ar?'يظهر اللاعبون بعد أول حل ناجح.':'Players appear after their first recorded activity.')+'</p></div>')+'</div>';
 
     document.getElementById('pq').oninput=function(){q=this.value;paint();var el=document.getElementById('pq');el.focus();if(el.setSelectionRange)el.setSelectionRange(el.value.length,el.value.length)};
     document.getElementById('pst').onchange=function(){state=this.value;paint()};

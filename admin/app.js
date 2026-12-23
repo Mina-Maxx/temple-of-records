@@ -6,11 +6,11 @@ var dict={
  ar:{
   brand:'إدارة المعبد',brandSub:'The Temple of Records',
   gMain:'مساحة العمل',gContent:'مكتبة المحتوى',gPlatform:'المنصة',gSystem:'النظام',
-  nDash:'نظرة عامة',nInv:'التحقيقات',nChallenges:'استوديو التحديات',
-  nArticles:'الرايتبس والحلول',nEvidence:'الأدلة',nMedia:'مكتبة الوسائط',nCats:'التصنيفات والوسوم',
+  nDash:'الرئيسية',nInv:'التحقيقات',nChallenges:'التحديات',
+  nArticles:'الرايتبس',nEvidence:'ملفات الأدلة',nMedia:'الصور',nCats:'التصنيفات والوسوم',
   nSubs:'المحاولات والحلول',nFlags:'إعداد الفلاجات',nPlayers:'اللاعبون',
   nAudit:'سجل التدقيق',nSettings:'الإعدادات',
-  logout:'خروج',viewSite:'عرض الموقع',gSearch:'بحث شامل…',noRes:'لا نتائج',qCreate:'إنشاء سريع',
+  logout:'خروج',viewSite:'عرض الموقع',gSearch:'بحث شامل…',noRes:'لا نتائج',qCreate:'جديد',gMore:'أدوات إضافية',more:'المزيد',untitled:'بدون عنوان',
   qInv:'تحقيق جديد',qChal:'تحدٍّ جديد',qArt:'رايتب جديد',qMedia:'رفع وسائط',qSubs:'مراجعة المحاولات',
   notifT:'آخر الأنشطة',logoutQ:'تسجيل الخروج؟',logoutB:'ستنتهي جلستك الحالية على هذا الجهاز.',
   sessEnd:'انتهت الجلسة',sessEndB:'سجّل الدخول مرة أخرى للمتابعة. لم يُحفظ أي تعديل غير محفوظ.',
@@ -38,11 +38,11 @@ var dict={
  en:{
   brand:'Temple Admin',brandSub:'The Temple of Records',
   gMain:'Workspace',gContent:'Content Library',gPlatform:'Platform',gSystem:'System',
-  nDash:'Overview',nInv:'Investigations',nChallenges:'Challenges Studio',
-  nArticles:'Writeups',nEvidence:'Evidence',nMedia:'Media Library',nCats:'Categories & Tags',
+  nDash:'Home',nInv:'Investigations',nChallenges:'Challenges',
+  nArticles:'Writeups',nEvidence:'Evidence files',nMedia:'Images',nCats:'Categories & Tags',
   nSubs:'Submissions',nFlags:'Flags',nPlayers:'Players',
   nAudit:'Audit Log',nSettings:'Settings',
-  logout:'Log out',viewSite:'View site',gSearch:'Search everything…',noRes:'No results',qCreate:'Quick create',
+  logout:'Log out',viewSite:'View site',gSearch:'Search everything…',noRes:'No results',qCreate:'New',gMore:'More tools',more:'More',untitled:'Untitled',
   qInv:'New investigation',qChal:'New challenge',qArt:'New writeup',qMedia:'Upload media',qSubs:'Review submissions',
   notifT:'Recent activity',logoutQ:'Log out?',logoutB:'Your session on this device will end.',
   sessEnd:'Session expired',sessEndB:'Sign in again to continue. Unsaved edits were not saved.',
@@ -170,27 +170,22 @@ var ART={dash:'eye',search:'magnifier',flag:'anubis',doc:'tablet',box:'chest',im
 function art(n,s){return ART[n]?'<img class="art" src="../assets/obj-'+ART[n]+'-still.webp" alt="" width="'+(s||30)+'" height="'+(s||30)+'">':icon(n,s)}
 function icon(n,s){return '<svg width="'+(s||17)+'" height="'+(s||17)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICONS[n]+'</svg>'}
 
+// The six places used every time; everything else is folded under "More tools".
 var NAV=[
- {grp:'gMain',items:[
-  {id:'dashboard',href:'index.html',icon:'dash',t:'nDash'},
-  {id:'inv',href:'investigations.html',icon:'search',t:'nInv'},
-  {id:'challenges',href:'challenges.html',icon:'flag',t:'nChallenges'}
- ]},
- {grp:'gContent',items:[
-  {id:'articles',href:'articles.html',icon:'doc',t:'nArticles'},
-  {id:'evidence',href:'evidence.html',icon:'box',t:'nEvidence'},
-  {id:'media',href:'media.html',icon:'img',t:'nMedia'},
-  {id:'cats',href:'categories.html',icon:'tags',t:'nCats'}
- ]},
- {grp:'gPlatform',items:[
-  {id:'subs',href:'submissions.html',icon:'send',t:'nSubs'},
-  {id:'flags',href:'flags.html',icon:'key',t:'nFlags'},
-  {id:'players',href:'players.html',icon:'users',t:'nPlayers'}
- ]},
- {grp:'gSystem',items:[
-  {id:'audit',href:'audit.html',icon:'list',t:'nAudit'},
-  {id:'settings',href:'settings.html',icon:'gear',t:'nSettings'}
- ]}
+ {id:'dashboard',href:'index.html',icon:'dash',t:'nDash'},
+ {id:'inv',href:'investigations.html',icon:'search',t:'nInv'},
+ {id:'articles',href:'articles.html',icon:'doc',t:'nArticles'},
+ {id:'challenges',href:'challenges.html',icon:'flag',t:'nChallenges'},
+ {id:'media',href:'media.html',icon:'img',t:'nMedia'},
+ {id:'settings',href:'settings.html',icon:'gear',t:'nSettings'}
+];
+var NAV_MORE=[
+ {id:'subs',href:'submissions.html',icon:'send',t:'nSubs'},
+ {id:'players',href:'players.html',icon:'users',t:'nPlayers'},
+ {id:'flags',href:'flags.html',icon:'key',t:'nFlags'},
+ {id:'evidence',href:'evidence.html',icon:'box',t:'nEvidence'},
+ {id:'cats',href:'categories.html',icon:'tags',t:'nCats'},
+ {id:'audit',href:'audit.html',icon:'list',t:'nAudit'}
 ];
 
 function shell(active,crumb,cb){
@@ -198,13 +193,9 @@ function shell(active,crumb,cb){
  var L=lang();
  document.documentElement.lang=L;document.documentElement.dir=L==='ar'?'rtl':'ltr';
  document.body.classList.toggle('en',L==='en');
- var nav='';
- NAV.forEach(function(g){
-  nav+='<div class="grp">'+esc(t(g.grp))+'</div>';
-  g.items.forEach(function(it){
-   nav+='<a href="'+it.href+'"'+(it.id===active?' class="on" aria-current="page"':'')+'>'+art(it.icon,30)+'<span>'+esc(t(it.t))+'</span></a>';
-  });
- });
+ function navLink(it){return '<a href="'+it.href+'"'+(it.id===active?' class="on" aria-current="page"':'')+'>'+art(it.icon,30)+'<span>'+esc(t(it.t))+'</span></a>'}
+ var nav=NAV.map(navLink).join('')+
+  '<details class="nav-more"'+(NAV_MORE.some(function(it){return it.id===active})?' open':'')+'><summary>'+esc(t('gMore'))+'</summary>'+NAV_MORE.map(navLink).join('')+'</details>';
  var expTxt=fmtTs(new Date(sessionExpiry).toISOString());
  document.body.innerHTML=
  '<a class="skip-link" href="#content">'+esc(t('skipMain'))+'</a>'+
@@ -213,7 +204,6 @@ function shell(active,crumb,cb){
   '<div class="side-brand"><span class="mark">'+art('dash',44)+'</span><span><b>'+esc(t('brand'))+'</b><span>'+esc(t('brandSub'))+'</span></span></div>'+
   '<div class="side-frieze" aria-hidden="true"></div>'+
   '<nav class="side-nav" aria-label="main">'+nav+'</nav>'+
-  '<div class="side-foot" id="side-foot"><span class="mono">'+esc(t('fixedSess'))+'</span><span>'+(L==='ar'?'تنتهي: ':'Ends: ')+esc(expTxt)+'</span></div>'+
  '</aside>'+
  '<div class="main"><header class="topbar">'+
   '<button type="button" class="icon-btn burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="side">'+icon('menu')+'</button>'+
@@ -224,15 +214,11 @@ function shell(active,crumb,cb){
     '<a role="menuitem" href="investigations.html?edit=1">'+esc(t('qInv'))+'</a>'+
     '<a role="menuitem" href="challenge-edit.html">'+esc(t('qChal'))+'</a>'+
     '<a role="menuitem" href="article-edit.html">'+esc(t('qArt'))+'</a>'+
-    '<a role="menuitem" href="media.html">'+esc(t('qMedia'))+'</a>'+
-    '<a role="menuitem" href="submissions.html">'+esc(t('qSubs'))+'</a>'+
    '</div></div>'+
-  '<div class="dd"><button type="button" class="icon-btn" id="nt" aria-label="'+esc(t('notifT'))+'" title="'+esc(t('notifT'))+'" aria-haspopup="true" aria-expanded="false" aria-controls="ntm">'+icon('list')+'</button><div class="dd-menu wide" id="ntm" hidden></div></div>'+
   '<div class="top-actions">'+
    '<span class="lang-sw" role="group" aria-label="Language"><button type="button" class="'+(L==='ar'?'on':'')+'" data-lang="ar">ع</button><button type="button" class="'+(L==='en'?'on':'')+'" data-lang="en">EN</button></span>'+
-   '<a class="icon-btn" href="../index.html" target="_blank" rel="noopener" title="'+esc(t('viewSite'))+'" aria-label="'+esc(t('viewSite'))+'">'+icon('ext')+'</a>'+
-   '<button type="button" class="icon-btn" id="logout" title="'+esc(t('logout'))+'" aria-label="'+esc(t('logout'))+'">'+icon('out')+'</button>'+
-   '<div class="dd"><button type="button" class="user-chip" id="profile" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-menu" title="'+esc(t('nSettings'))+'"><span class="ava" aria-hidden="true">'+esc((ME&&ME.username||'?').slice(0,2).toUpperCase())+'</span><span>'+esc(ME&&ME.username||'')+'</span></button><div class="dd-menu" id="profile-menu" hidden role="menu"><a role="menuitem" href="settings.html">'+esc(t('nSettings'))+'</a><a role="menuitem" href="audit.html">'+esc(t('nAudit'))+'</a></div></div>'+
+   '<a class="btn ghost sm view-site" href="../index.html" target="_blank" rel="noopener" aria-label="'+esc(t('viewSite'))+'">'+icon('ext',14)+'<span>'+esc(t('viewSite'))+'</span></a>'+
+   '<div class="dd"><button type="button" class="user-chip" id="profile" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-menu" title="'+esc(t('nSettings'))+'"><span class="ava" aria-hidden="true">'+esc((ME&&ME.username||'?').slice(0,2).toUpperCase())+'</span><span>'+esc(ME&&ME.username||'')+'</span></button><div class="dd-menu" id="profile-menu" hidden role="menu"><a role="menuitem" href="settings.html">'+esc(t('nSettings'))+'</a><button type="button" role="menuitem" id="logout">'+esc(t('logout'))+'</button><div class="dim small dd-note">'+(L==='ar'?'الجلسة تنتهي ':'Session ends ')+esc(expTxt)+'</div></div></div>'+
   '</div>'+
  '</header><main class="content" id="content" tabindex="-1"><div class="skel" style="min-height:120px"></div><div class="skel"></div><div class="skel"></div></main></div></div>';
 
@@ -261,7 +247,7 @@ function shell(active,crumb,cb){
    if(e.key==='ArrowDown'){e.preventDefault();if(menu.hidden)btn.click();var first=menu.querySelector('a');if(first)first.focus()}
   });
   menu.addEventListener('keydown',function(e){
-   var links=[...menu.querySelectorAll('a')];
+   var links=[...menu.querySelectorAll('a,button')];
    var ix=links.indexOf(document.activeElement);
    if(e.key==='ArrowDown'&&links.length){e.preventDefault();links[(ix+1)%links.length].focus()}
    else if(e.key==='ArrowUp'&&links.length){e.preventDefault();links[(ix-1+links.length)%links.length].focus()}
@@ -270,20 +256,11 @@ function shell(active,crumb,cb){
  }
  dd('qc','qcm');
  dd('profile','profile-menu');
- dd('nt','ntm',function(m){
-  m.innerHTML='<div class="dd-h">'+esc(t('notifT'))+'</div><div class="dim small" style="padding:8px 12px">…</div>';
-  api('/admin/api/audit').then(function(j){
-   var rows=(j.audit||[]).slice(0,8);
-   m.innerHTML='<div class="dd-h">'+esc(t('notifT'))+'</div>'+(rows.length?rows.map(function(r){
-    return '<div class="dd-i"><b>'+esc(actLabel(r.action))+'</b><span class="mono dim small">'+esc(r.entity||'')+'</span><span class="dim small">'+esc(fmtTs(r.ts))+'</span></div>';
-   }).join(''):'<div class="dim small" style="padding:8px 12px">'+esc(t('noRes'))+'</div>');
-  }).catch(function(){});
- });
  document.addEventListener('click',function(){closeMenus(false)});
 
  // Global search
  var gs=document.getElementById('gs'),gsr=document.getElementById('gsr'),cache=null;
- var PAGES={challenges:'challenge-edit.html?id=',articles:'article-edit.html?id=',investigations:'investigations.html?id=',categories:'categories.html?id='};
+ var PAGES={challenges:'challenge-edit.html?id=',articles:'article-edit.html?id=',investigations:'investigations.html?edit=1&id=',categories:'categories.html?id='};
  gs.addEventListener('input',function(){
   var q=gs.value.trim().toLowerCase();if(!q){gsr.hidden=true;return}
   function show(){
@@ -325,6 +302,10 @@ function shell(active,crumb,cb){
  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&side.classList.contains('open'))closeDrawer(true)});
 
  new MutationObserver(function(){tieLabels(cont)}).observe(cont,{childList:true,subtree:true});
+ cont.addEventListener('input',function(){stepMarks(cont)});cont.addEventListener('click',function(){setTimeout(function(){stepMarks(cont)},0)});
+ cont.addEventListener('change',function(e){if(e.target.matches('[data-when]')){var d=new Date(e.target.value),h=e.target.nextElementSibling;h.value=e.target.value&&!isNaN(d)?d.toISOString():''}});
+ var fl='';try{fl=sessionStorage.getItem('tor_flash')||'';sessionStorage.removeItem('tor_flash')}catch(e){}
+ if(fl)toast(fl,'ok');
  cb(cont);
 }
 
@@ -362,6 +343,186 @@ function errText(x){
 }
 function errOf(r){return (r&&r.details&&r.details.length)?r.details.map(errText).join(' · '):errText((r&&(r.detail||r.error))||'')}
 
+// ---------- simple editing: folded steps, automatic IDs, one publish bar ----------
+function flash(m){try{sessionStorage.setItem('tor_flash',m)}catch(e){}}
+function slugify(x){return String(x||'').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,50).replace(/-+$/,'')}
+// The ID follows the English title until someone types an ID by hand.
+function autoId(titleEl,idEl,prefix){
+ if(!titleEl||!idEl)return;
+ var own=false;idEl.addEventListener('input',function(){own=!!idEl.value.trim()});
+ titleEl.addEventListener('input',function(){if(!own)idEl.value=slugify(titleEl.value)||(titleEl.value.trim()?prefix+'-'+Date.now().toString(36):'')});
+ idEl.isAuto=function(){return !own};
+}
+// Creates a record; an automatic ID that is taken gets -2, -3… instead of an error.
+function createWithId(path,body,idEl){
+ var base=body.id,n=1;
+ function go(){return api(path,{method:'POST',body:body}).then(function(r){
+  if(r._code!==200&&JSON.stringify([r.error,r.detail,r.details]).indexOf('duplicate_id')>-1&&idEl&&idEl.isAuto&&idEl.isAuto()&&n<20){body.id=base+'-'+(++n);return go()}
+  return r;
+ })}
+ return go();
+}
+function step(id,title,hint,inner,open){
+ return '<details class="panel step" id="'+id+'"'+(open?' open':'')+'><summary><span class="st-t"><b>'+esc(title)+'</b><small>'+esc(hint||'')+'</small></span><span class="st-s"></span></summary><div class="st-b">'+inner+'</div></details>';
+}
+function stepMarks(root){
+ root.querySelectorAll('.step').forEach(function(d){
+  var full=!!d.querySelector('.sec-row,.art-row,[data-flag-ok]')||[].some.call(d.querySelectorAll('.st-b input:not([type=checkbox]):not([type=date]):not([type=hidden]),.st-b textarea'),function(x){return x.value.trim()&&!x.closest('.ar-only')&&!x.matches('.ar-only')});
+  var el=d.querySelector('.st-s');if(!el)return;
+  var ar=lang()==='ar',tx=full?(ar?'مكتوب':'Filled'):(ar?'فاضي':'Empty');
+  if(el.textContent!==tx){el.textContent=tx;el.classList.toggle('on',full)}
+ });
+}
+function whenField(attr,v){   // a normal date picker; the server keeps its ISO value
+ var d=v?new Date(v):null,loc='';
+ if(d&&!isNaN(d))loc=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+ return '<input type="datetime-local" class="input" data-when value="'+loc+'"><input type="hidden" '+attr+' value="'+esc(v||'')+'">';
+}
+function dayField(attr,v){return '<input class="input" '+(!v||/^\d{4}-\d{2}-\d{2}$/.test(v)?'type="date"':'')+' dir="ltr" '+attr+' value="'+esc(v||'')+'">'}
+function today(){var d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
+// live | sched | draft | arch — the only four states the dashboard talks about.
+function stateOf(kind,it){
+ if(it.status==='archived'||it.availability==='archived')return 'arch';
+ if(it.hidden)return kind==='challenges'?'draft':'arch';   // copies of challenges start hidden
+ if(it.status==='draft'||(kind==='investigations'&&it.visibility!=='public'))return 'draft';
+ if(it.publish_at&&Date.parse(it.publish_at)>Date.now())return 'sched';
+ return it.sample?'demo':'live';
+}
+function stateBadge(st){return badge({live:t('stPub'),sched:t('stSched'),draft:t('stDraft'),arch:t('stArch'),demo:t('stDemo')}[st],{live:'ok',sched:'warn',draft:'info',arch:'dim',demo:'warn'}[st])}
+// o: state, isNew, preview(id), view, save(done), publish(), unpublish()
+function pubBar(o){
+ var ar=lang()==='ar',live=o.state==='live'||o.state==='sched';
+ var say={draft:ar?'مسودة: إنت بس اللي شايفها':'Draft: only you can see it',live:ar?'منشور على الموقع':'Published on the site',sched:ar?'هيتنشر في الموعد المحدد':'Will publish at the set time',arch:ar?'مؤرشف: مش ظاهر على الموقع':'Archived: not on the site',demo:ar?'تجريبي: مش ظاهر على الموقع':'Demo: not on the site'}[o.state];
+ return '<div class="savebar on pubbar"><span class="pub-say">'+stateBadge(o.state)+' <span>'+esc(say)+'</span></span><span class="pub-gap"></span>'+
+  (live?'<button type="button" class="btn ghost" id="unpub">'+(ar?'إخفاء من الموقع':'Take off the site')+'</button>':'')+
+  (o.state==='live'?'<a class="btn ghost" href="'+esc(o.view)+'" target="_blank" rel="noopener">'+(ar?'فتح على الموقع':'Open on the site')+'</a>':'<button type="button" class="btn ghost" id="prev">'+(ar?'حفظ ومعاينة':'Save and preview')+'</button>')+
+  '<button type="button" class="btn '+(live?'primary':'ghost')+'" id="save">'+(live?(ar?'حفظ التعديلات':'Save changes'):(ar?'حفظ':'Save'))+'</button>'+
+  (live?'':'<button type="button" class="btn primary" id="pub">'+(ar?'نشر على الموقع':'Publish')+'</button>')+'</div>';
+}
+function bindPubBar(o){
+ var ar=lang()==='ar',$=function(i){return document.getElementById(i)},busy=false;
+ function run(w,after,undo){if(busy)return;busy=true;o.save(function(id){busy=false;if(!id){if(w)w.close();if(undo)undo();return}after(id)})}
+ function stay(id,msg){flash(msg);location.replace(o.edit(id))}
+ $('save').onclick=function(){run(null,function(id){if(o.isNew)stay(id,t('saved'));else toast(t('saved'),'ok')})};
+ if($('prev'))$('prev').onclick=function(){var w=window.open('about:blank','_blank');run(w,function(id){if(w)w.location=new URL(o.preview(id),location.href).href;if(o.isNew)stay(id,t('saved'))})};
+ if($('pub'))$('pub').onclick=function(){
+  var miss=o.ready();if(miss){toast(miss,'err');return}
+  modal({title:ar?'نشر على الموقع؟':'Publish to the site?',body:ar?'هيظهر لكل الزوار. تقدر تخفيه في أي وقت.':'Every visitor will see it. You can take it off at any time.',confirmLabel:ar?'نشر':'Publish',onConfirm:function(done){done();var undo=o.publish();run(null,function(id){stay(id,o.said||(ar?'اتنشر على الموقع':'Published'))},undo)}});
+ };
+ if($('unpub'))$('unpub').onclick=function(){var undo=o.unpublish();run(null,function(id){stay(id,ar?'اتخفى من الموقع وبقى مسودة':'Taken off the site; it is a draft again')},undo)};
+}
+function setVals(map){   // sets fields and returns a function that puts the old values back
+ var old=Object.keys(map).map(function(q){var e=document.querySelector(q),b=e.type==='checkbox',v=b?e.checked:e.value;if(b)e.checked=map[q];else e.value=map[q];return function(){if(b)e.checked=v;else e.value=v}});
+ return function(){old.forEach(function(f){f()})};
+}
+function openInvalid(){
+ var bad=document.querySelector('textarea:invalid,input:invalid');if(!bad)return false;
+ for(var d=bad.closest('details');d;d=d.parentElement.closest('details'))d.open=true;
+ bad.reportValidity();return true;
+}
+function showErrs(r){
+ var e=document.getElementById('errs');
+ if(!r){e.className='errlist';return}
+ e.innerHTML='<b>'+(lang()==='ar'?'ما اتحفظش. راجع:':'Not saved. Check:')+'</b><ul>'+(r.details||[r.detail||r.error]).map(function(d){return '<li>'+esc(errText(d))+'</li>'}).join('')+'</ul>';
+ e.className='errlist on';window.scrollTo(0,0);
+}
+// Image picker: uploads from here too, and hides the automatic smaller copies of built-in pictures.
+function isCopy(m,all){return !!m.builtin&&!m.overridden&&(/-768\.(webp|jpg)$/.test(m.name)||m.name==='favicon.svg'||(/\.webp$/.test(m.name)&&all.some(function(x){return x.name===m.name.replace(/webp$/,'jpg')})))}
+function upload(file){
+ return new Promise(function(ok,no){
+  if(file.size>4*1048576)return no(lang()==='ar'?'الصورة أكبر من 4 ميجا.':'The image is larger than 4 MB.');
+  var rd=new FileReader();rd.onerror=function(){no(t('failed'))};
+  rd.onload=function(){
+   var ext=(/\.[a-z0-9]+$/i.exec(file.name)||[''])[0].toLowerCase(),base=slugify(file.name.slice(0,file.name.length-ext.length))||'image',n=1;
+   (function go(){api('/admin/api/media',{method:'POST',body:{name:base+(n>1?'-'+n:'')+ext,data_b64:String(rd.result).split(',')[1],replace:false}}).then(function(r){
+    if(r._code===200)ok('assets/'+(r.name||base+(n>1?'-'+n:'')+ext));
+    else if(r._code===409&&r.error==='exists'&&n<20){n++;go()}
+    else no(errOf(r));
+   }).catch(function(){no(t('errNet'))})})();
+  };rd.readAsDataURL(file);
+ });
+}
+function pickImage(cb){
+ var ar=lang()==='ar';
+ api('/admin/api/media').then(function(j){
+  var all=j.media||[],imgs=all.filter(function(m){return m.kind==='image'&&!isCopy(m,all)}).sort(function(a,b){return (a.builtin?1:0)-(b.builtin?1:0)}),close;
+  modal({title:ar?'اختار صورة':'Choose an image',html:true,confirmLabel:ar?'إغلاق':'Close',onConfirm:function(d){d()},
+   body:'<label class="btn primary up-pick">'+(ar?'رفع صورة من جهازك':'Upload from your device')+'<input type="file" accept=".jpg,.jpeg,.png,.gif,.webp"></label><div class="mgrid">'+imgs.map(function(m){return '<button type="button" class="mcard" data-img="assets/'+esc(m.name)+'"><span class="pv"><img src="../assets/'+esc(m.name)+'" alt="" loading="lazy"></span><span class="meta"><span class="nm">'+esc(m.name)+'</span></span></button>'}).join('')+'</div>'});
+  var box=[].pop.call([].slice.call(document.querySelectorAll('.modal')));
+  close=function(v){cb(v);box.querySelector('[data-ok]').click()};
+  box.querySelectorAll('[data-img]').forEach(function(b){b.onclick=function(){close(b.dataset.img)}});
+  box.querySelector('input[type=file]').onchange=function(){var f=this.files[0];if(!f)return;upload(f).then(close,function(m){toast(m,'err')})};
+ }).catch(function(){toast(t('errNet'),'err')});
+}
+function pickInto(q){pickImage(function(v){var i=typeof q==='string'?document.querySelector(q):q;i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))})}
+var TYPES={ar:{heading:'عنوان',paragraph:'فقرة',list:'قائمة',code:'كود',callout:'تنبيه',quote:'اقتباس',image:'صورة',table:'جدول',link:'رابط',inline_code:'كود قصير',chips:'وسوم'},en:{heading:'Heading',paragraph:'Paragraph',list:'List',code:'Code',callout:'Callout',quote:'Quote',image:'Image',table:'Table',link:'Link',inline_code:'Short code',chips:'Chips'}};
+function typeOptions(cur){var l=['paragraph','heading','code','image','list','callout','quote','table','link','inline_code'];if(l.indexOf(cur)<0)l.unshift(cur);return l.map(function(x){return '<option value="'+esc(x)+'"'+(x===cur?' selected':'')+'>'+esc(TYPES[lang()][x]||x)+'</option>'}).join('')}
+// Turns pasted text (plain or Markdown) into content blocks.
+function parseText(src){
+ var out=[],lines=String(src).replace(/\r/g,'').split('\n'),i=0,m;
+ function add(o){out.push(Object.assign({ar:'',en:''},o))}
+ var cells=function(l){return l.trim().replace(/^\||\|$/g,'').split('|').map(function(c){return {ar:'',en:c.trim()}})};
+ while(i<lines.length){
+  var l=lines[i];
+  if(!l.trim()){i++;continue}
+  if((m=/^\s*(`{3,}|~{3,})\s*([\w+#.-]*)/.exec(l))){var buf=[],end=m[1];i++;while(i<lines.length&&lines[i].trim().indexOf(end)!==0)buf.push(lines[i++]);i++;add({type:'code',code:buf.join('\n'),label_ar:'',label_en:m[2]||''});continue}
+  if((m=/^\s*#{1,6}\s+(.+?)\s*#*\s*$/.exec(l))){add({type:'heading',en:m[1]});i++;continue}
+  if((m=/^\s*!\[([^\]]*)\]\((assets\/[^)\s]+)\)\s*$/.exec(l))){add({type:'image',src:m[2],alt_en:m[1],alt_ar:'',caption_en:'',caption_ar:''});i++;continue}
+  if(/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)){i++;continue}
+  if(/^\s*>/.test(l)){var q=[];while(i<lines.length&&/^\s*>/.test(lines[i]))q.push(lines[i++].replace(/^\s*>\s?/,''));add({type:'quote',en:q.join('\n').trim()});continue}
+  var li=/^\s*(?:[-*+•]|(\d+)[.)])\s+(.+)$/;
+  if((m=li.exec(l))){var ord=!!m[1],it=[];while(i<lines.length&&(m=li.exec(lines[i]))&&!!m[1]===ord){it.push({ar:'',en:m[2]});i++}add({type:'list',ordered:ord,items:it});continue}
+  if(/^\s*\|.+\|\s*$/.test(l)&&/^\s*\|?[\s:|-]+\|?\s*$/.test(lines[i+1]||'')&&/-/.test(lines[i+1]||'')){var h=cells(l),rows=[];i+=2;while(i<lines.length&&/^\s*\|/.test(lines[i]))rows.push(cells(lines[i++]));add({type:'table',headers:h,rows:rows});continue}
+  var p=[];while(i<lines.length&&lines[i].trim()&&!/^\s*(#{1,6}\s|`{3}|~{3}|>|[-*+•]\s|\d+[.)]\s|\|.+\|\s*$|([-*_])(\s*\2){2,}\s*$)/.test(lines[i]))p.push(lines[i++].trim());
+  if(!p.length)p.push(lines[i++].trim());
+  add({type:'paragraph',en:p.join(' ')});
+ }
+ return out;
+}
+
+// One list for investigations, writeups and challenges: title, state, date, edit. The rest sits under "More".
+function contentList(c,o){
+ var ar=lang()==='ar',arOn=ME&&ME.arabic_enabled,q='',fSt='',items=o.items.slice().sort(function(a,b){return String(b.updated_at||b.date||'').localeCompare(String(a.updated_at||a.date||''))});
+ function name(it){var ti=it.title&&typeof it.title==='object'?it.title:{ar:it.title_ar,en:it.title_en};return (ar&&arOn&&ti.ar)||ti.en||(arOn&&ti.ar)||it.id}
+ items.forEach(function(it){it._st=stateOf(o.kind,it)});
+ var have=['live','sched','draft','demo','arch'].filter(function(x){return items.some(function(it){return it._st===x})});
+ var names={live:t('stPub'),sched:t('stSched'),draft:t('stDraft'),demo:t('stDemo'),arch:t('stArch')};
+ c.innerHTML='<div class="page-head"><div class="page-head-main"><h1>'+esc(o.title)+'</h1></div><div class="acts"><a class="btn primary" href="'+o.addHref+'">+ '+esc(o.add)+'</a></div></div>'+
+  (items.length>5||have.length>1?'<div class="frow">'+(items.length>5?'<input class="input searchbar" id="q" type="search" aria-label="'+esc(t('search'))+'" placeholder="'+esc(t('search'))+'">':'')+
+   (have.length>1?'<div class="chips" role="group" aria-label="'+esc(t('thStatus'))+'"><button type="button" class="chip on" data-st="" aria-pressed="true">'+(ar?'الكل':'All')+' '+items.length+'</button>'+have.map(function(x){return '<button type="button" class="chip" data-st="'+x+'" aria-pressed="false">'+esc(names[x])+' '+items.filter(function(it){return it._st===x}).length+'</button>'}).join('')+'</div>':'')+'</div>':'')+
+  '<div id="rows"></div>';
+ function paint(){
+  var v=items.filter(function(it){return (!fSt||it._st===fSt)&&(!q||(name(it)+' '+it.id+' '+(it.tags||[]).join(' ')).toLowerCase().indexOf(q)>-1)});
+  document.getElementById('rows').innerHTML=v.length?'<ul class="clist">'+v.map(function(it){
+   var id=esc(it.id),d=String(it.updated_at||it.date||'').slice(0,10);
+   return '<li><a class="cl-main" href="'+o.edit(it)+'"><b>'+esc(name(it))+'</b><small>'+stateBadge(it._st)+(o.kind==='challenges'?' <span>'+(ar?'الحلول: ':'Solves: ')+(it.solves||0)+'</span>':'')+(d?' <span dir="ltr">'+esc(d)+'</span>':'')+'</small></a>'+
+    '<a class="btn sm ghost" href="'+o.edit(it)+'" aria-label="'+esc(t('edit')+' — '+name(it))+'">'+t('edit')+'</a>'+
+    '<details class="cl-more"><summary aria-label="'+esc(t('more')+' — '+name(it))+'">⋯</summary><div>'+
+     '<a class="btn sm ghost" href="preview.html?kind='+o.pkind+'&amp;lang='+(arOn?lang():'en')+'&amp;id='+encodeURIComponent(it.id)+'" target="_blank" rel="noopener">'+(ar?'معاينة':'Preview')+'</a>'+
+     (o.kind==='challenges'?'<button type="button" class="btn sm ghost" data-dup="'+id+'">'+(ar?'عمل نسخة':'Duplicate')+'</button>':'')+
+     (it._st==='arch'?(o.kind==='challenges'?'<button type="button" class="btn sm ghost" data-arch="'+id+'">'+(ar?'استعادة':'Restore')+'</button>':''):'<button type="button" class="btn sm ghost" data-arch="'+id+'">'+(ar?'أرشفة':'Archive')+'</button>')+
+     (o.kind==='challenges'?'<button type="button" class="btn sm danger" data-del="'+id+'">'+(ar?'حذف نهائي':'Delete forever')+'</button>':'')+
+    '</div></details></li>';
+  }).join('')+'</ul>':'<div class="empty"><div class="ic">'+icon(o.icon,22)+'</div><h2>'+(items.length?esc(t('noRes')):(ar?'لسه مفيش حاجة هنا':'Nothing here yet'))+'</h2>'+(items.length?'':'<p>'+(ar?'أول ما تنشر حاجة هنا، القسم هيظهر لوحده في قائمة الموقع.':'The section appears in the site menu as soon as you publish something here.')+'</p><a class="btn primary" href="'+o.addHref+'">+ '+esc(o.add)+'</a>')+'</div>';
+  bindRows();
+ }
+ function ask(title,body,danger,label,call){modal({title:title,body:body,danger:danger,confirmLabel:label,onConfirm:function(done){call().then(function(r){done();if(r._code===200){flash(t('updated'));location.reload()}else toast(errOf(r),'err')}).catch(function(){done();toast(t('errNet'),'err')})}})}
+ function get(id){return items.filter(function(x){return x.id===id})[0]}
+ function bindRows(){
+  c.querySelectorAll('[data-arch]').forEach(function(b){b.onclick=function(){
+   var it=get(b.dataset.arch),back=it._st==='arch',path='/admin/api/'+(o.kind==='investigations'?'collection/investigations':o.kind)+'/'+encodeURIComponent(it.id);
+   ask((back?(ar?'استعادة: ':'Restore: '):(ar?'أرشفة: ':'Archive: '))+name(it),back?(ar?'هيرجع زي ما كان قبل الأرشفة.':'It returns to how it was before archiving.'):(ar?'هيختفي من الموقع ويفضل محفوظ عندك.':'It leaves the site and stays saved here.'),false,back?(ar?'استعادة':'Restore'):(ar?'أرشفة':'Archive'),function(){
+    return o.kind==='challenges'?api(path+'/archive',{method:'POST',body:{archived:!back}}):api(path,{method:'DELETE'});
+   });
+  }});
+  c.querySelectorAll('[data-dup]').forEach(function(b){b.onclick=function(){var it=get(b.dataset.dup);ask((ar?'عمل نسخة: ':'Duplicate: ')+name(it),ar?'النسخة بتبدأ مسودة ومن غير الفلاج.':'The copy starts as a draft, without the flag.',false,ar?'عمل نسخة':'Duplicate',function(){return api('/admin/api/challenges/'+encodeURIComponent(it.id)+'/duplicate',{method:'POST'})})}});
+  c.querySelectorAll('[data-del]').forEach(function(b){b.onclick=function(){var it=get(b.dataset.del);ask((ar?'حذف نهائي: ':'Delete forever: ')+name(it),ar?'التحدي وفلاجه هيتمسحوا ومش هترجع فيها. لو مش متأكد استخدم الأرشفة.':'The challenge and its flag are erased and cannot be recovered. Archive it if unsure.',true,ar?'حذف نهائي':'Delete forever',function(){return api('/admin/api/challenges/'+encodeURIComponent(it.id),{method:'DELETE'})})}});
+ }
+ var qe=document.getElementById('q');if(qe)qe.oninput=function(){q=qe.value.trim().toLowerCase();paint()};
+ c.querySelectorAll('.chip[data-st]').forEach(function(b){b.onclick=function(){fSt=b.dataset.st;c.querySelectorAll('.chip[data-st]').forEach(function(x){var on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});paint()}});
+ paint();
+}
+
 function badge(txt,kind){return '<span class="badge '+(kind||'dim')+'">'+esc(txt)+'</span>'}
 function fmtTs(s){if(!s)return '—';var d=new Date(s);return d.toLocaleDateString(lang()==='ar'?'ar-EG-u-nu-latn':'en-GB',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString(lang()==='ar'?'ar-EG-u-nu-latn':'en-GB',{hour:'2-digit',minute:'2-digit'})}
 var ACT={
@@ -390,40 +551,39 @@ function resLabel(k){return (RES[lang()]&&RES[lang()][k])||k}
 
 // Shared structured block editor. All values render as text in the public site.
 function sectionFields(el,s){
- var publication=document.createElement('label');publication.className='sec-row-pub';var cb=document.createElement('input');cb.type='checkbox';cb.checked=s.published!==false;cb.onchange=function(){s.published=cb.checked};publication.appendChild(cb);publication.appendChild(document.createTextNode(lang()==='ar'?' قسم منشور':' Published section'));el.appendChild(publication);
+ var publication=document.createElement('label');publication.className='sec-row-pub';var cb=document.createElement('input');cb.type='checkbox';cb.checked=s.published!==false;cb.onchange=function(){s.published=cb.checked};publication.appendChild(cb);publication.appendChild(document.createTextNode(lang()==='ar'?' ظاهر على الموقع':' Shown on the site'));el.appendChild(publication);
 
  var ar=lang()==='ar',w=document.createElement('div');w.className='section-fields';
- function input(key,label,val,area,arOnly){var d=document.createElement('div');d.className='field'+(arOnly?' ar-only':'');var l=document.createElement('label');var uid='sf-'+key+'-'+Math.random().toString(36).slice(2,7);l.htmlFor=uid;l.textContent=label;d.appendChild(l);var i=document.createElement(area?'textarea':'input');i.id=uid;i.className='input';if(area)i.rows=4;i.value=val==null?'':val;if(/src|url|code|json/i.test(key)){i.dir='ltr';i.classList.add('mono')}d.appendChild(i);w.appendChild(d);return i}
+ function input(key,label,val,area,arOnly){var d=document.createElement('div');d.className='field'+(arOnly?' ar-only':'');var l=document.createElement('label');var uid='sf-'+key+'-'+Math.random().toString(36).slice(2,7);l.htmlFor=uid;l.textContent=label;d.appendChild(l);var i=document.createElement(area?'textarea':'input');i.id=uid;i.className='input';if(area)i.rows=4;i.value=val==null?'':val;if(/src|url|code|json/i.test(key)){i.dir='ltr';i.classList.add('mono')}else if(/_en$/.test(key))i.dir='ltr';d.appendChild(i);w.appendChild(d);return i}
  function bind(k,label,arOnly){var i=input(k,label,s[k],false,arOnly);i.oninput=function(){s[k]=i.value}}
  if(s.type==='link')bind('url',ar?'الرابط (https)':'Link (https)');
  if(s.type==='image'){
   bind('src',ar?'مسار الصورة assets/…':'Image path assets/…');
   var row=document.createElement('div');row.className='inline-acts mb-3';
-  var pick=document.createElement('button');pick.type='button';pick.className='btn ghost sm';pick.textContent=ar?'اختر من مكتبة الوسائط':'Pick from Media Library';
-  pick.onclick=function(){
-   api('/admin/api/media').then(function(j){
-    var imgs=(j.media||[]).filter(function(m){return m.kind==='image'});
-    if(!imgs.length){toast(ar?'لا توجد صور في المكتبة':'No images in Media Library','err');return}
-    var b='<div class="mgrid">'+imgs.map(function(m){return '<button type="button" class="mcard" data-pick-src="assets/'+esc(m.name)+'"><span class="pv"><img src="../assets/'+esc(m.name)+'" alt=""></span><span class="meta"><span class="nm">'+esc(m.name)+'</span></span></button>'}).join('')+'</div>';
-    modal({title:ar?'اختيار صورة':'Pick an image',html:true,body:b,confirmLabel:ar?'إغلاق':'Close',onConfirm:function(d){d()}});
-    setTimeout(function(){document.querySelectorAll('[data-pick-src]').forEach(function(btn){btn.onclick=function(){var inp=w.querySelector('[id^=sf-src-]');if(inp){inp.value=btn.dataset.pickSrc;inp.dispatchEvent(new Event('input'))}var ok=document.querySelector('.modal [data-ok]');if(ok)ok.click()}})},30);
-   }).catch(function(){toast(t('errNet'),'err')});
-  };
+  var pick=document.createElement('button');pick.type='button';pick.className='btn ghost sm';pick.textContent=ar?'اختار أو ارفع صورة':'Choose or upload';
+  pick.onclick=function(){pickInto(w.querySelector('[id^=sf-src-]'))};
   row.appendChild(pick);w.appendChild(row);
-  bind('alt_ar','Alt AR',true);bind('alt_en','Alt EN');bind('caption_ar',ar?'التعليق (عربي)':'Caption AR',true);bind('caption_en',ar?'التعليق (إنجليزي)':'Caption EN');
+  bind('alt_ar','Alt AR',true);bind('alt_en',ar?'وصف الصورة لمن لا يراها':'Image description');bind('caption_ar',ar?'التعليق (عربي)':'Caption AR',true);bind('caption_en',ar?'التعليق':'Caption');
  }
- if(s.type==='code'){bind('label_ar',ar?'عنوان الكود (عربي)':'Code label AR',true);bind('label_en',ar?'عنوان الكود (إنجليزي)':'Code label EN')}
- if(s.type==='callout'){bind('title_ar',ar?'عنوان التنبيه (عربي)':'Callout title AR',true);bind('title_en',ar?'عنوان التنبيه (إنجليزي)':'Callout title EN')}
+ if(s.type==='code'){bind('label_ar',ar?'عنوان الكود (عربي)':'Code label AR',true);bind('label_en',ar?'عنوان الكود':'Code label')}
+ if(s.type==='callout'){bind('title_ar',ar?'عنوان التنبيه (عربي)':'Callout title AR',true);bind('title_en',ar?'عنوان التنبيه':'Callout title')}
  if(s.type==='list'){
-  var ord=input('ordered',ar?'نوع القائمة (1 مرقمة، 0 غير مرقمة)':'List (1 ordered, 0 unordered)',s.ordered?'1':'0');ord.oninput=function(){s.ordered=ord.value==='1'};
-  ['ar','en'].forEach(function(lng){var i=input('items_'+lng,lng==='ar'?'عناصر القائمة، عنصر في كل سطر (عربي)':'List items, one per line (English)',(s.items||[]).map(function(x){return x[lng]||''}).join('\n'),true,lng==='ar');i.oninput=function(){var lines=i.value.split('\n');var old=s.items||[];s.items=Array.from({length:Math.max(lines.length,old.length)},function(_,n){var o=Object.assign({},old[n]||{ar:'',en:''});o[lng]=lines[n]||'';return o}).filter(function(x){return x.ar||x.en})}});
+  var ol=document.createElement('label');ol.className='check mb-3';ol.innerHTML='<input type="checkbox"'+(s.ordered?' checked':'')+'> <span>'+(ar?'قائمة مرقّمة':'Numbered list')+'</span>';ol.firstChild.onchange=function(){s.ordered=this.checked};w.appendChild(ol);
+  ['ar','en'].forEach(function(lng){var i=input('items_'+lng,ar?(lng==='ar'?'عناصر القائمة بالعربي، عنصر في كل سطر':'عناصر القائمة، عنصر في كل سطر'):(lng==='ar'?'List items in Arabic, one per line':'List items, one per line'),(s.items||[]).map(function(x){return x[lng]||''}).join('\n'),true,lng==='ar');i.oninput=function(){var lines=i.value.split('\n');var old=s.items||[];s.items=Array.from({length:Math.max(lines.length,old.length)},function(_,n){var o=Object.assign({},old[n]||{ar:'',en:''});o[lng]=lines[n]||'';return o}).filter(function(x){return x.ar||x.en})}});
  }
  if(s.type==='table'){
-  var help=document.createElement('p');help.className='small dim mb-3';help.textContent=ar?'JSON: عناوين headers وصفوف rows، كل خلية {ar,en}.':'JSON: headers and rows; each cell is {ar,en}.';w.appendChild(help);
-  var tx=input('json','Table JSON',JSON.stringify({headers:s.headers||[],rows:s.rows||[]},null,2),true);tx.oninput=function(){try{var v=JSON.parse(tx.value);if(!Array.isArray(v.headers)||!Array.isArray(v.rows))throw 0;s.headers=v.headers;s.rows=v.rows;tx.setCustomValidity('')}catch(e){tx.setCustomValidity(ar?'JSON غير صالح':'Invalid JSON')}};
+  // One line per row, cells separated by |. The first line is the header. Arabic text of each cell is kept.
+  var help=document.createElement('p');help.className='small dim mb-3';help.textContent=ar?'كل صف في سطر، وافصل بين الخانات بعلامة | وأول سطر هو العناوين.':'One row per line, cells separated by | and the first line is the header.';w.appendChild(help);
+  var rowText=function(r){return (r||[]).map(function(x){return String((x&&typeof x==='object'?x.en:x)||'').replace(/\|/g,'\\|').replace(/\n/g,' ')}).join(' | ')};
+  var tx=input('table',ar?'الجدول':'Table',[rowText(s.headers)].concat((s.rows||[]).map(rowText)).join('\n').replace(/^\n+$/,''),true);tx.dir='ltr';tx.rows=6;tx.placeholder='Host | Role\nWS-01 | Victim';
+  tx.oninput=function(){
+   var old=[s.headers||[]].concat(s.rows||[]);
+   var g=tx.value.split('\n').filter(function(x){return x.trim()}).map(function(line,y){return line.replace(/\\\|/g,'\u0001').split('|').map(function(x,k){var o=(old[y]||[])[k];return {ar:(o&&typeof o==='object'&&o.ar)||'',en:x.replace(/\u0001/g,'|').trim()}})});
+   s.headers=g[0]||[];s.rows=g.slice(1);
+  };
  }
  el.appendChild(w);
 }
 
-window.TORADMIN={sectionFields:sectionFields,csrf:function(){return CSRF},t:t,lang:lang,setLang:setLang,arabicEnabled:function(){return !!(ME&&ME.arabic_enabled)},api:api,boot:boot,shell:shell,esc:esc,toast:toast,modal:modal,icon:icon,art:art,errText:errText,errOf:errOf,badge:badge,fmtTs:fmtTs,actLabel:actLabel,resLabel:resLabel};
+window.TORADMIN={contentList:contentList,flash:flash,slugify:slugify,autoId:autoId,createWithId:createWithId,step:step,stepMarks:stepMarks,whenField:whenField,dayField:dayField,today:today,stateOf:stateOf,stateBadge:stateBadge,pubBar:pubBar,bindPubBar:bindPubBar,setVals:setVals,openInvalid:openInvalid,showErrs:showErrs,isCopy:isCopy,pickInto:pickInto,typeOptions:typeOptions,parseText:parseText,sectionFields:sectionFields,csrf:function(){return CSRF},t:t,lang:lang,setLang:setLang,arabicEnabled:function(){return !!(ME&&ME.arabic_enabled)},api:api,boot:boot,shell:shell,esc:esc,toast:toast,modal:modal,icon:icon,art:art,errText:errText,errOf:errOf,badge:badge,fmtTs:fmtTs,actLabel:actLabel,resLabel:resLabel};
 })();

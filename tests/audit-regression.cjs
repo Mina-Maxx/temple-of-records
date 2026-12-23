@@ -60,6 +60,15 @@ function start(root, dataDir, port, extra) {
   const js = fs.readFileSync(path.join(src, 'script.js'), 'utf8');
   check(/!badges\.length && !currentChallenge/.test(js), 'a solve is restored on the challenge page itself');
 
+  // ---- Pasting a finished writeup into the editor ----
+  const appJs = fs.readFileSync(path.join(src, 'admin', 'app.js'), 'utf8');
+  const parseSrc = appJs.slice(appJs.indexOf('function parseText('), appJs.indexOf('function badge('));
+  const parse = new Function(parseSrc.slice(0, parseSrc.indexOf('\n}\n') + 3) + 'return parseText;')();
+  const got = parse('# T\n\none\ntwo\n\n```kql\n# x\n\n- y\n```\n- a\n- b\n1. c\n\n| H | I |\n|---|---|\n| 1 | 2 |\n> q\n| not a table\n---\nend');
+  check(got.map(b => b.type).join() === 'heading,paragraph,code,list,list,table,quote,paragraph,paragraph', 'pasted text becomes the right blocks: ' + got.map(b => b.type).join());
+  check(got[1].en === 'one two' && got[2].code === '# x\n\n- y' && got[2].label_en === 'kql' && got[3].items.length === 2 && got[4].ordered && got[5].rows[0][1].en === '2', 'pasted text keeps its content');
+  check(parse('```\nnever closed').length === 1 && parse('|').length === 1 && parse('\n\n').length === 0, 'unfinished text never hangs the editor');
+
   // ---- Server ----
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'temple-audit-'));
   fs.cpSync(src, root, { recursive: true, filter: s => !/[\\/](\.git|node_modules|backups)([\\/]|$)/.test(s) });

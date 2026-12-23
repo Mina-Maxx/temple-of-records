@@ -16,7 +16,6 @@ var A=window.TORADMIN;
 var id=new URLSearchParams(location.search).get('id');
 var item=null;
 var PLAIN=['heading','paragraph','quote','callout','link','inline_code','chips']; // blocks whose text lives in ar/en
-var SEC_TYPES=['heading','paragraph','list','code','callout','quote','image','table','link','inline_code'];
 function blank(){return {id:'',hidden:false,status:'draft',writeup_type:'concept',related_challenge:'',image:'',date:'',publish_at:'',minutes:'',tags:[],attack:[],title:{ar:'',en:''},slug:{ar:'',en:''},excerpt:{ar:'',en:''},category:{ar:'',en:''},seo_title:{ar:'',en:''},meta_description:{ar:'',en:''},chips:[],sections:[]}}
 A.boot().then(function(ok){
  if(!ok)return;
@@ -36,74 +35,72 @@ A.boot().then(function(ok){
 
  function render(c){
   var isNew=!id,ar=A.lang()==='ar',arOn=A.arabicEnabled();
+  var bar={state:isNew?'draft':A.stateOf('articles',item),isNew:isNew,view:'../article-en.html?id='+encodeURIComponent((item.slug&&item.slug.en)||item.id),
+   edit:function(x){return 'article-edit.html?id='+encodeURIComponent(x)},preview:function(x){return 'preview.html?kind=article&lang='+(arOn?A.lang():'en')+'&id='+encodeURIComponent(x)},save:save,
+   ready:function(){return !val('title.en')?(ar?'اكتب العنوان الأول.':'Write a title first.'):!(item.sections||[]).length?(ar?'اكتب محتوى المقال الأول.':'Write the content first.'):''},
+   publish:function(){return A.setVals({'[data-f="status"]':'published','[data-f="hidden"]':false})},
+   unpublish:function(){return A.setVals({'[data-f="status"]':'draft','[data-f="hidden"]':false})}};
+  function val(k){return document.querySelector('[data-f="'+k+'"]').value.trim()}
   c.innerHTML=
-  '<div class="page-head"><div class="page-head-main"><h1>'+(isNew?A.t('create'):((ar&&arOn)?A.esc((item.title&&item.title.ar)||(item.title&&item.title.en)||item.id):A.esc((item.title&&item.title.en)||item.id)))+'</h1>'+
-  '<span class="sub mono">'+A.esc(item.id||'new')+(isNew?'':' · '+(ar?'المعاينة تعرض النسخة المحفوظة — احفظ أولًا':'Preview renders last saved version — save first'))+'</span></div>'+
-  '<div class="acts">'+(isNew?'':'<a class="btn ghost" href="preview.html?kind=article&amp;lang='+(arOn?A.lang():'en')+'&amp;id='+encodeURIComponent(item.id)+'" target="_blank" rel="noopener">'+A.icon('eye',14)+' '+(ar?'معاينة (المحفوظ)':'Preview (saved)')+'</a>')+
-  '<button type="button" class="btn primary" id="save">'+A.t('save')+'</button></div></div>'+
+  '<div class="page-head"><div class="page-head-main"><h1>'+A.esc(isNew?(ar?'رايتب جديد':'New writeup'):(((ar&&arOn&&item.title)?item.title.ar:'')||(item.title&&item.title.en)||item.id))+'</h1><span class="sub">'+(isNew?(ar?'اكتب العنوان والمحتوى واحفظ. الباقي كله اختياري. الموقع بالإنجليزي، فاكتب بالإنجليزي.':'Write a title and the content, then save. Everything else is optional.'):'')+'</span></div></div>'+
   '<div class="errlist" id="errs" role="alert"></div>'+
-  '<div class="composer-layout" data-pane="composer">'+
-   '<div class="composer-body">'+
-    '<section class="panel"><h2>'+(ar?'النص والمحتوى':'Title & editorial prose')+'</h2>'+
-     (isNew?F('ID (a-z0-9-)','<input class="input mono" id="f-id" dir="ltr" value="">'):'')+
+  '<div class="steps" data-pane="composer">'+
+   A.step('st-text',ar?'العنوان والملخص':'Title and summary',ar?'أول حاجة الزائر بيشوفها':'The first thing visitors see',
      F(ar?'العنوان':'Title',bi2('title',item.title))+
-     F(ar?'الملخص':'Excerpt',bi2('excerpt',item.excerpt,true))+
-    '</section>'+
-    '<section class="panel"><h2>'+(ar?'أقسام المقال':'Article sections')+'</h2><p class="sub">'+(ar?'تُعرض بالترتيب في الصفحة العامة.':'Rendered in sequence on the public article page.')+'</p>'+
+     F(ar?'ملخص في سطرين':'Two-line summary',bi2('excerpt',item.excerpt,true)),true)+
+   A.step('st-body',ar?'المحتوى':'Content',ar?'الصق المقال كله مرة واحدة أو اكتبه جزء جزء':'Paste the whole text at once or write it block by block',
+     '<div class="paste"><label for="paste-src">'+(ar?'عندك المقال جاهز؟ الصقه هنا وهيتقسم لوحده: عناوين وفقرات وكود وقوائم وجداول.':'Have it ready? Paste it here and it is split into headings, paragraphs, code, lists and tables.')+'</label><textarea class="input" id="paste-src" data-nomark dir="auto" rows="4" placeholder="# Heading&#10;Text…"></textarea><button type="button" class="btn ghost sm" id="paste-go">'+(ar?'قسّم وأضف':'Split and add')+'</button></div>'+
      '<div id="secs"></div>'+
      '<div class="inline-acts mt-3">'+
       '<button type="button" class="btn ghost sm" id="add-sec">+ '+(ar?'فقرة':'Paragraph')+'</button>'+
-      '<button type="button" class="btn ghost sm" data-add-kind="heading">+ '+(ar?'عنوان':'Heading')+'</button>'+
-      '<button type="button" class="btn ghost sm" data-add-kind="code">+ '+(ar?'كود':'Code')+'</button>'+
-      '<button type="button" class="btn ghost sm" data-add-kind="image">+ '+(ar?'صورة':'Image')+'</button>'+
-      '<button type="button" class="btn ghost sm" data-add-kind="callout">+ '+(ar?'تنبيه':'Callout')+'</button>'+
-      '<button type="button" class="btn ghost sm" data-add-kind="list">+ '+(ar?'قائمة':'List')+'</button>'+
-     '</div>'+
-    '</section>'+
-   '</div>'+
-   '<aside class="composer-meta">'+
-    '<details class="panel" open><summary style="cursor:pointer;font-weight:700;color:var(--gold);margin-bottom:14px">'+(ar?'البيانات الوصفية وSEO':'Metadata & SEO')+'</summary>'+
-     F(arOn?'Slug (AR / EN)':'Slug (EN)',bi2('slug',item.slug))+
-     F(ar?'حالة النشر':'Status','<select class="input" data-f="status">'+['draft','published','archived'].map(function(v){return '<option value="'+v+'"'+((item.status||'published')===v?' selected':'')+'>'+({draft:ar?'مسودة':'Draft',published:ar?'منشور':'Published',archived:ar?'مؤرشف':'Archived'})[v]+'</option>'}).join('')+'</select>')+
-     F(ar?'نوع الرايتب':'Writeup type','<select class="input" data-f="writeup_type"><option value="concept"'+(item.writeup_type!=='walkthrough'?' selected':'')+'>'+(ar?'شرح تقني':'Technical concept')+'</option><option value="walkthrough"'+(item.writeup_type==='walkthrough'?' selected':'')+'>'+(ar?'حل تحدٍّ':'Challenge walkthrough')+'</option></select>')+
-     F(ar?'معرّف التحدي المرتبط':'Related challenge ID','<input class="input mono" dir="ltr" data-f="related_challenge" value="'+A.esc(item.related_challenge||'')+'" placeholder="log4shell-lab">')+
-     F(ar?'الفئة':'Category',bi2('category',item.category))+
-     F(ar?'الوسوم (مفصولة بفواصل)':'Tags','<input class="input" data-f="tags" value="'+A.esc((item.tags||[]).join(', '))+'">')+
-     F(ar?'تقنيات ATT&CK':'MITRE ATT&CK','<input class="input mono" dir="ltr" data-f="attack" value="'+A.esc((item.attack||[]).join(', '))+'" placeholder="T1059.001, T1190">')+
+      ['heading','code','image','list','callout','table'].map(function(k){return '<button type="button" class="btn ghost sm" data-add-kind="'+k+'">+ '+({heading:ar?'عنوان':'Heading',code:ar?'كود':'Code',image:ar?'صورة':'Image',list:ar?'قائمة':'List',callout:ar?'تنبيه':'Callout',table:ar?'جدول':'Table'})[k]+'</button>'}).join('')+
+     '</div>',true)+
+   A.step('st-card',ar?'الصورة والوسوم':'Image and tags',ar?'اختياري':'Optional',
+     '<div class="field"><label>'+(ar?'صورة الغلاف':'Cover image')+'</label><div class="inline-acts"><input class="input mono" dir="ltr" data-f="image" value="'+A.esc(item.image||'')+'" placeholder="assets/archive.jpg" style="flex:1"><button type="button" class="btn ghost sm" id="pick-img">'+(ar?'اختار أو ارفع صورة':'Choose or upload')+'</button></div></div>'+
      '<div class="row2">'+
-      F(ar?'التاريخ':'Date','<input class="input mono" dir="ltr" data-f="date" value="'+A.esc(item.date||'')+'" placeholder="2026-11-25">')+
-      F(ar?'مدة القراءة':'Reading time','<input class="input" data-f="minutes" value="'+A.esc(item.minutes||'')+'" placeholder="5 min">')+
+      F(ar?'الوسوم، بينهم فاصلة':'Tags, separated by commas','<input class="input" dir="ltr" data-f="tags" value="'+A.esc((item.tags||[]).join(', '))+'" placeholder="PowerShell, Sysmon">')+
+      F(ar?'تقنيات ATT&CK':'ATT&CK techniques','<input class="input mono" dir="ltr" data-f="attack" value="'+A.esc((item.attack||[]).join(', '))+'" placeholder="T1059.001, T1190">')+
+     '</div>',false)+
+   A.step('st-more',ar?'خيارات إضافية':'More options',ar?'مش محتاجها غالبًا':'Rarely needed',
+     (isNew?F(ar?'معرّف الرابط (بيتكتب لوحده من العنوان)':'Link ID (written from the title)','<input class="input mono" id="f-id" dir="ltr" value="">'):'')+
+     '<div class="row2">'+
+      F(ar?'التاريخ':'Date',A.dayField('data-f="date"',item.date||(isNew?A.today():'')))+
+      F(ar?'مدة القراءة':'Reading time','<input class="input" dir="ltr" data-f="minutes" value="'+A.esc(item.minutes||'')+'" placeholder="5 min">')+
+      F(ar?'انشره في موعد معيّن':'Publish at a set time',A.whenField('data-f="publish_at"',item.publish_at))+
+      F(ar?'الحالة':'Status','<select class="input" data-f="status">'+['draft','published','archived'].map(function(v){return '<option value="'+v+'"'+((item.status||'published')===v?' selected':'')+'>'+({draft:A.t('stDraft'),published:A.t('stPub'),archived:A.t('stArch')})[v]+'</option>'}).join('')+'</select>')+
+      F(ar?'النوع':'Type','<select class="input" data-f="writeup_type"><option value="concept"'+(item.writeup_type!=='walkthrough'?' selected':'')+'>'+(ar?'شرح تقني':'Technical concept')+'</option><option value="walkthrough"'+(item.writeup_type==='walkthrough'?' selected':'')+'>'+(ar?'حل تحدٍّ':'Challenge walkthrough')+'</option></select>')+
+      F(ar?'معرّف التحدي المرتبط':'Related challenge ID','<input class="input mono" dir="ltr" data-f="related_challenge" value="'+A.esc(item.related_challenge||'')+'" placeholder="log4shell-lab">')+
      '</div>'+
-     F(ar?'موعد النشر المجدول (ISO)':'Scheduled publish_at (ISO)','<input class="input mono" dir="ltr" data-f="publish_at" value="'+A.esc(item.publish_at||'')+'" placeholder="2026-12-01T00:00:00Z">')+
-     '<div class="field"><label>'+(ar?'صورة الغلاف':'Cover image')+'</label><div class="inline-acts"><input class="input mono" dir="ltr" data-f="image" value="'+A.esc(item.image||'')+'" placeholder="assets/archive.jpg" style="flex:1"><button type="button" class="btn ghost sm" id="pick-img">'+(ar?'وسائط':'Media')+'</button></div></div>'+
-     F('SEO title',bi2('seo_title',item.seo_title))+
-     F('Meta description',bi2('meta_description',item.meta_description,true))+
-     '<label class="check"><input type="checkbox" data-f="hidden"'+(item.hidden?' checked':'')+'> <span>'+(ar?'مخفي (مؤرشف)':'Hidden (archived)')+'</span></label>'+
-    '</details>'+
-   '</aside>'+
-  '</div>';
-
-  document.getElementById('pick-img').onclick=function(){
-   A.api('/admin/api/media').then(function(j){
-    var imgs=(j.media||[]).filter(function(m){return m.kind==='image'});
-    if(!imgs.length){A.toast(ar?'لا توجد صور':'No images','err');return}
-    var b='<div class="mgrid">'+imgs.map(function(m){return '<button type="button" class="mcard" data-pick-art="assets/'+A.esc(m.name)+'"><span class="pv"><img src="../assets/'+A.esc(m.name)+'" alt=""></span><span class="meta"><span class="nm">'+A.esc(m.name)+'</span></span></button>'}).join('')+'</div>';
-    A.modal({title:ar?'اختيار صورة الغلاف':'Choose cover image',html:true,body:b,confirmLabel:ar?'إغلاق':'Close',onConfirm:function(d){d()}});
-    setTimeout(function(){document.querySelectorAll('[data-pick-art]').forEach(function(btn){btn.onclick=function(){var inp=document.querySelector('[data-f="image"]');if(inp){inp.value=btn.dataset.pickArt;inp.dispatchEvent(new Event('input',{bubbles:true}))}var ok=document.querySelector('.modal [data-ok]');if(ok)ok.click()}})},30);
-   }).catch(function(){A.toast(A.t('errNet'),'err')});
+     F(ar?'الفئة':'Category',bi2('category',item.category))+
+     F(ar?'رابط مختصر مختلف عن المعرّف':'Custom short link',bi2('slug',item.slug))+
+     F(ar?'عنوان لنتائج جوجل':'Title for Google',bi2('seo_title',item.seo_title))+
+     F(ar?'وصف لنتائج جوجل':'Description for Google',bi2('meta_description',item.meta_description,true))+
+     '<label class="check"><input type="checkbox" data-f="hidden"'+(item.hidden?' checked':'')+'> <span>'+(ar?'مخفي (مؤرشف)':'Hidden (archived)')+'</span></label>',false)+
+  '</div>'+A.pubBar(bar);
+  A.bindPubBar(bar);
+  if(isNew)A.autoId(document.querySelector('[data-f="title.en"]'),document.getElementById('f-id'),'writeup');
+  document.getElementById('pick-img').onclick=function(){A.pickInto('[data-f="image"]')};
+  document.getElementById('paste-go').onclick=function(){
+   var box=document.getElementById('paste-src'),got=A.parseText(box.value);
+   if(!got.length){A.toast(ar?'الصق النص الأول.':'Paste the text first.','err');return}
+   var ti=document.querySelector('[data-f="title.en"]');
+   if(got[0].type==='heading'&&!ti.value.trim()&&!item.sections.length){ti.value=got.shift().en;ti.dispatchEvent(new Event('input',{bubbles:true}))}
+   var room=Math.max(0,200-item.sections.length);
+   item.sections=item.sections.concat(got.slice(0,room));box.value='';paintSecs();
+   A.toast(got.length>room?(ar?'اتضاف '+room+' جزء بس، ده الحد الأقصى':'Only '+room+' blocks fit'):(ar?'اتقسم إلى '+got.length+' جزء. راجعهم تحت.':'Split into '+got.length+' blocks. Review them below.'),got.length>room?'err':'ok');
   };
   paintSecs();
   c.querySelectorAll('[data-add-kind]').forEach(function(b){b.onclick=function(){item.sections.push({type:b.dataset.addKind,ar:'',en:''});paintSecs()}});
   // choosing Published must also clear Hidden, otherwise restoring an archived writeup is a silent no-op
   var stSel=c.querySelector('[data-f="status"]'),hdBox=c.querySelector('[data-f="hidden"]');
   stSel.addEventListener('change',function(){if(stSel.value==='published')hdBox.checked=false});
-  document.getElementById('save').onclick=save;
+  A.stepMarks(c);
  }
 
  function secRow(s,i){
   var el=document.createElement('div');el.className='sec-row';
   el.innerHTML='<div class="head"><span class="num">'+(i+1)+'</span>'+
-   '<select class="input" data-s="type">'+(SEC_TYPES.indexOf(s.type)<0?[s.type]:[]).concat(SEC_TYPES).map(function(t){return '<option'+(s.type===t?' selected':'')+'>'+t+'</option>'}).join('')+'</select>'+
+   '<select class="input" data-s="type">'+A.typeOptions(s.type)+'</select>'+
    '<span style="flex:1"></span><button type="button" class="btn sm ghost" data-up>↑</button><button type="button" class="btn sm ghost" data-dn>↓</button><button type="button" class="btn sm danger" data-del>×</button></div>'+
    '<div class="mini-grid"'+(PLAIN.indexOf(s.type)<0?' hidden':'')+'><textarea class="input ar-only" data-s="ar" rows="3" placeholder="العربية">'+A.esc(s.ar||'')+'</textarea>'+
    '<textarea class="input" data-s="en" rows="3" dir="ltr" placeholder="English">'+A.esc(s.en||'')+'</textarea></div>'+
@@ -136,14 +133,13 @@ A.boot().then(function(ok){
   if(!id)out.id=((document.getElementById('f-id')||{}).value||'').trim()||out.id;
   return out;
  }
- function save(){
-  var bad=document.querySelector('textarea:invalid,input:invalid');if(bad){bad.reportValidity();A.toast(A.lang()==='ar'?'صحّح الحقول غير الصالحة':'Fix invalid fields','err');return}
-  var errs=document.getElementById('errs');errs.className='errlist';
-  var body=collect();
-  A.api(id?'/admin/api/articles/'+encodeURIComponent(id):'/admin/api/articles',{method:id?'PUT':'POST',body:body}).then(function(r){
-   if(r._code===200){A.toast(A.t('saved'),'ok');if(!id)setTimeout(function(){location.replace('article-edit.html?id='+encodeURIComponent(r.id))},500)}
-   else{errs.innerHTML='<b>'+A.t('failed')+'</b><ul>'+(r.details||[r.detail||r.error]).map(function(d){return '<li>'+A.esc(A.errText(d))+'</li>'}).join('')+'</ul>';errs.className='errlist on';window.scrollTo(0,0)}
-  }).catch(function(){A.toast(A.t('errNet'),'err')});
+ function save(done){
+  if(A.openInvalid()){A.toast(A.lang()==='ar'?'صحّح الخانة المعلّمة':'Fix the marked field','err');done();return}
+  A.showErrs();
+  var body=collect(),idEl=document.getElementById('f-id');
+  (id?A.api('/admin/api/articles/'+encodeURIComponent(id),{method:'PUT',body:body}):A.createWithId('/admin/api/articles',body,idEl)).then(function(r){
+   if(r._code===200){done(id||r.id)}else{A.showErrs(r);done()}
+  }).catch(function(){A.toast(A.t('errNet'),'err');done()});
  }
 });
 })();
