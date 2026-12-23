@@ -1372,6 +1372,21 @@ window.TOR = (function () {
   });
 })();
 
+// ---------- headings saved in capitals are shown in normal case ----------
+(function () {
+  if (document.documentElement.lang === 'ar') return;
+  var KEEP = { DFIR: 1, CTF: 1, SOC: 1, OT: 1, ICS: 1, OSINT: 1, SIEM: 1, IOC: 1, MITRE: 1, 'ATT&CK': 1, CV: 1, AI: 1, I: 1, "I'M": "I'm" };
+  document.querySelectorAll('h1,h2,h3[data-ckey],footer.site .motto').forEach(function (h) {
+    var t = h.textContent;
+    if (h.children.length || !/[A-Z]{3}/.test(t) || /[a-z]/.test(t)) return;
+    var name = h.getAttribute('data-ckey') === 'about-title', first = true;
+    h.textContent = t.replace(/[A-Z][A-Z&'’]*/g, function (w) {
+      var k = KEEP[w], up = first || name; first = false;
+      return k ? (k === 1 ? w : k) : up ? w.charAt(0) + w.slice(1).toLowerCase() : w.toLowerCase();
+    });
+  });
+})();
+
 // ---------- current page in the main navigation ----------
 (function () {
   var page = (document.body && document.body.getAttribute('data-page')) || '';

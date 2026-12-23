@@ -100,7 +100,7 @@ function start(root, dataDir, port, extra) {
     const home = await (await fetch(base + '/index-en.html', enc)).text();
     check(a.includes('404') && b.includes('404') && home.includes('hero') && home !== a, 'compressed pages are never mixed up');
 
-    const cc = (await fetch(base + '/assets/frieze.webp')).headers.get('cache-control') || '';
+    const cc = (await fetch(base + '/assets/hero.webp')).headers.get('cache-control') || '';
     check(/max-age=3600/.test(cc), 'replaced images reach visitors within an hour');
 
     // a second server on the same port must exit rather than idle
