@@ -14,7 +14,8 @@ const TESTS = [
   'tests/features-phase6.cjs',
   'tests/arabic-toggle.cjs',
   'tests/hardening-regression.cjs',
-  'tests/investigation-v2.cjs'
+  'tests/investigation-v2.cjs',
+  'tests/audit-regression.cjs'
 ];
 
 const root = path.resolve(__dirname, '..');

@@ -29,7 +29,7 @@ node tests/public-boundaries.cjs
 |---|---|---|
 | `PORT` / `TOR_PORT` | `8000` | HTTP port (`PORT` binds to `0.0.0.0`, otherwise `127.0.0.1`) |
 | `TOR_HOST` | `127.0.0.1` / `0.0.0.0` | Bind address override |
-| `TOR_HTTPS` | `0` (`1` in prod) | Enable `Secure` cookies and HSTS (`Strict-Transport-Security`) |
+| `TOR_HTTPS` | `0` (`1` when `NODE_ENV=production`) | Enable `Secure` cookies and HSTS (`Strict-Transport-Security`); set `0` to switch it off |
 | `TOR_TRUST_PROXY` | `0` (`1` when `PORT` set) | Trust `X-Real-IP` / `X-Forwarded-For` from reverse proxy |
 | `TOR_DEV_CORS` | `0` | Enable `Access-Control-Allow-Origin: *` for local `file://` dev |
 | `TOR_SHOW_SAMPLES` | `0` | Set to `1` to display `sample: true` demo challenges |

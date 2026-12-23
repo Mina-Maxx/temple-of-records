@@ -49,7 +49,7 @@ A.boot().then(function(ok){
    '<div class="tbl-wrap">'+(managedTagRows?'<table class="tbl"><thead><tr><th scope="col">ID</th><th scope="col" class="ar-only">AR</th><th scope="col">EN</th><th scope="col">Slug</th><th scope="col">'+A.t('actions')+'</th></tr></thead><tbody>'+managedTagRows+'</tbody></table>':'<div class="empty"><div class="ic">'+A.icon('tags',20)+'</div><h3>'+A.t('empty')+'</h3></div>')+'</div></section>'+
    '<div class="dash-grid">'+
     '<section><h2 class="mb-3">'+(ar?'الوسوم المستخدمة':'Tags in use')+'</h2><div class="tbl-wrap">'+(tagRows?'<table class="tbl"><thead><tr><th scope="col">'+(ar?'الوسم':'Tag')+'</th><th scope="col">'+(ar?'العدد':'Uses')+'</th><th scope="col">'+(ar?'العناصر':'Items')+'</th><th scope="col">'+A.t('actions')+'</th></tr></thead><tbody>'+tagRows+'</tbody></table>':'<div class="empty"><h3>'+A.t('empty')+'</h3></div>')+'</div></section>'+
-    '<section><h2 class="mb-3">'+(ar?'الفئات المستخدمة في المحتوى':'Categories in use')+'</h2><div class="tbl-wrap">'+(catRows?'<table class="tbl"><thead><tr><th scope="col">'+(ar?'الفئة':'Category')+'</th><th scope="col">'+(ar?'العدد':'Uses')+'</th><th scope="col">'+(ar?'العناصر':'Items')+'</th><th scope="col"></th></tr></thead><tbody>'+catRows+'</tbody></table>':'<div class="empty"><h3>'+A.t('empty')+'</h3></div>')+'</div></section>'+
+    '<section><h2 class="mb-3">'+(ar?'الفئات المستخدمة في المحتوى':'Categories in use')+'</h2><div class="tbl-wrap">'+(catRows?'<table class="tbl"><thead><tr><th scope="col">'+(ar?'الفئة':'Category')+'</th><th scope="col">'+(ar?'العدد':'Uses')+'</th><th scope="col">'+(ar?'العناصر':'Items')+'</th><td></td></tr></thead><tbody>'+catRows+'</tbody></table>':'<div class="empty"><h3>'+A.t('empty')+'</h3></div>')+'</div></section>'+
    '</div>';
 
    function catForm(g,col){
@@ -65,7 +65,7 @@ A.boot().then(function(ok){
     A.modal({title:isNew?(col==='tags'?(ar?'وسم جديد':'New tag'):(ar?'فئة جديدة':'New category')):(col==='tags'?(ar?'تعديل وسم':'Edit tag'):(ar?'تعديل فئة':'Edit category')),html:true,body:body,onConfirm:function(done){
      var item={kind:document.getElementById('cf-kind').value,slug:{ar:document.getElementById('cf-sar').value,en:document.getElementById('cf-sen').value},id:document.getElementById('cf-id').value.trim(),name:{ar:document.getElementById('cf-nar').value,en:document.getElementById('cf-nen').value},description:{ar:document.getElementById('cf-dar').value,en:document.getElementById('cf-den').value}};
      var req=isNew?A.api('/admin/api/collection/'+col,{method:'POST',body:item}):A.api('/admin/api/collection/'+col+'/'+encodeURIComponent(g.id),{method:'PUT',body:item});
-     req.then(function(r){done();if(r._code===200){A.toast(A.t('saved'),'ok');setTimeout(function(){location.reload()},350)}else A.toast(r.error||A.t('failed'),'err')}).catch(function(){done();A.toast(A.t('errNet'),'err')});
+     req.then(function(r){if(r._code!==200){var ok=document.querySelector('.modal [data-ok]');if(ok)ok.disabled=false;A.toast(A.errOf(r),'err');return}done();if(r._code===200){A.toast(A.t('saved'),'ok');setTimeout(function(){location.reload()},350)}else A.toast(A.errOf(r),'err')}).catch(function(){done();A.toast(A.t('errNet'),'err')});
     }});
    }
    document.getElementById('cat-new').onclick=function(){catForm(null,'categories')};
@@ -73,7 +73,7 @@ A.boot().then(function(ok){
    c.querySelectorAll('[data-ted]').forEach(function(b){b.onclick=function(){catForm(managedTags.find(function(x){return x.id===b.dataset.ted}),'tags')}});
    c.querySelectorAll('[data-tdel]').forEach(function(b){b.onclick=function(){
     A.modal({title:A.t('del'),body:ar?'أرشفة تعريف الوسم فقط، ولا تُحذف استخداماته من المحتوى.':'Archives the tag library definition only; item usages stay unchanged.',danger:true,onConfirm:function(done){
-     A.api('/admin/api/collection/tags/'+encodeURIComponent(b.dataset.tdel),{method:'DELETE'}).then(function(r){done();if(r._code===200)location.reload();else A.toast(r.error||A.t('failed'),'err')});
+     A.api('/admin/api/collection/tags/'+encodeURIComponent(b.dataset.tdel),{method:'DELETE'}).then(function(r){done();if(r._code===200)location.reload();else A.toast(A.errOf(r),'err')}).catch(function(){done();A.toast(A.t('errNet'),'err')});
     }});
    }});
    c.querySelectorAll('[data-ced]').forEach(function(b){b.onclick=function(){catForm(managed.filter(function(x){return x.id===b.dataset.ced})[0],'categories')}});
@@ -81,7 +81,7 @@ A.boot().then(function(ok){
     var id=b.dataset.cdel;
     A.modal({title:A.t('del')+' — '+id,body:ar?'أرشفة الفئة فقط. يمكن إعادة إنشائها بنفس المعرّف لاستعادتها.':'Archives the category only. Re-create it with the same ID to restore it.',danger:true,onConfirm:function(done){
      A.api('/admin/api/collection/categories/'+encodeURIComponent(id),{method:'DELETE'}).then(function(r){
-      done();if(r._code===200){A.toast(A.t('updated'),'ok');setTimeout(function(){location.reload()},350)}else A.toast(r.error||A.t('failed'),'err');
+      done();if(r._code===200){A.toast(A.t('updated'),'ok');setTimeout(function(){location.reload()},350)}else A.toast(A.errOf(r),'err');
      }).catch(function(){done();A.toast(A.t('errNet'),'err')});
     }});
    }});
@@ -96,7 +96,7 @@ A.boot().then(function(ok){
        var to=(document.getElementById('rn-new').value||'').trim();
        if(!to||to===from){done();return}
        A.api('/admin/api/content/rename-tag',{method:'POST',body:{from:from,to:to}}).then(function(r){
-        done();if(r._code===200){A.toast(A.t('updated')+' ('+r.touched+')','ok');setTimeout(function(){location.reload()},350)}else A.toast(r.error||A.t('failed'),'err');
+        done();if(r._code===200){A.toast(A.t('updated')+' ('+r.touched+')','ok');setTimeout(function(){location.reload()},350)}else A.toast(A.errOf(r),'err');
        }).catch(function(){done();A.toast(A.t('errNet'),'err')});
       }
      });

@@ -44,17 +44,24 @@ window.TOR = (function () {
   }
   function urlOk(u) { return typeof u === 'string' && /^https:\/\/.+\..+/.test(u); }
   function param(name) {
-    var m = new RegExp('[?&]' + name + '=([^&]*)').exec(location.search);
-    return m ? decodeURIComponent(m[1]) : '';
+    try { return new URLSearchParams(location.search).get(name) || ''; } catch (e) { return ''; }
   }
   // anonymous player identity: random 128-bit token, this browser only
+  var memoryId = '';   // used when the browser blocks storage, so one visit still keeps one identity
+  function store(key, value) {
+    try {
+      if (value === undefined) return localStorage.getItem(key) || '';
+      localStorage.setItem(key, value);
+    } catch (e) { /* storage blocked */ }
+    return value === undefined ? '' : value;
+  }
   function identity() {
-    var id = localStorage.getItem('tor-identity');
+    var id = store('tor-identity') || memoryId;
     if (!id || !/^[a-f0-9]{32}$/.test(id)) {
       var b = new Uint8Array(16);
       (window.crypto || {}).getRandomValues ? crypto.getRandomValues(b) : b.forEach(function (_, i) { b[i] = Math.floor(Math.random() * 256); });
       id = Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
-      try { localStorage.setItem('tor-identity', id); } catch (e) {}
+      memoryId = id; store('tor-identity', id);
     }
     return id;
   }
@@ -81,7 +88,7 @@ window.TOR = (function () {
   return { esc: esc, fieldOverrides: fieldOverrides, getCollections: getCollections,
            find: find, visible: visible, imgOk: imgOk, urlOk: urlOk, param: param,
            identity: identity, apiBase: apiBase, localSolves: localSolves, markLocalSolve: markLocalSolve,
-           setImgSrc: setImgSrc, isPlaceholder: isPlaceholder };
+           setImgSrc: setImgSrc, isPlaceholder: isPlaceholder, store: store };
 })();
 
 // ---------- collection renderers ----------
@@ -109,6 +116,7 @@ window.TOR = (function () {
     open: lang === 'ar' ? 'متاح' : 'Available',
     soon: lang === 'ar' ? 'قريبًا' : 'Coming soon',
     evidence: lang === 'ar' ? 'الأدلة' : 'Evidence',
+    file: lang === 'ar' ? 'ملف' : 'file',
     files: lang === 'ar' ? 'ملفات' : 'files',
     solved: lang === 'ar' ? 'محلول ✓' : 'Solved ✓',
     unsolved: lang === 'ar' ? 'غير محلول' : 'Unsolved',
@@ -240,8 +248,6 @@ window.TOR = (function () {
     if (meta) container.appendChild(meta);
   }
 
-  var isPlaceholder = TOR.isPlaceholder;
-
   function fillChips(box, chips, isSample, attack) {
     if (!box) return;
     box.innerHTML = '';
@@ -360,11 +366,12 @@ window.TOR = (function () {
     labels.appendChild(el('span', 'chip' + (c.availability === 'open' ? ' gold' : ''), c.availability === 'open' ? T.open : T.soon));
     labels.appendChild(solveBadge(c.id, true));
     body.appendChild(labels);
-    var h3 = el('h3'); var link = el('a', null, L(c.title)); link.href = href;
+    var h3 = el('h3'); if (/^challenges/.test(page)) h3.setAttribute('aria-level', '2');
+    var link = el('a', null, L(c.title)); link.href = href;
     h3.appendChild(link); body.appendChild(h3);
     if (L(c.excerpt)) body.appendChild(el('p', 'rec-ex', L(c.excerpt)));
     addMeta(body, 'rec-meta', [L(c.category), L(c.difficulty), L(c.est_time),
-      (c.artifacts || []).length ? num((c.artifacts || []).length) + ' ' + T.files : ''],
+      (c.artifacts || []).length ? num((c.artifacts || []).length) + ' ' + (c.artifacts.length === 1 ? T.file : T.files) : ''],
       '');
 
     var solversBox = el('div', 'rec-solvers');
@@ -384,6 +391,14 @@ window.TOR = (function () {
   }
 
   // intro line, filter bar and end-of-list note around a list
+  // A detail page opened without a public record: name the page, hide the empty contents panel.
+  function missingRecord(box, title, text, art) {
+    if (box) box.appendChild(emptyState(title, text, art));
+    var h1 = document.getElementById('item-title'); if (h1) h1.textContent = title;
+    var cur = document.getElementById('crumb-cur'); if (cur) cur.textContent = lang === 'ar' ? 'غير متاح' : 'Unavailable';
+    var toc = document.getElementById('toc');
+    if (toc) { toc.style.display = 'none'; if (toc.parentNode) toc.parentNode.style.gridTemplateColumns = '1fr'; }
+  }
   // Shown wherever a collection has no public records yet.
   function emptyState(title, text, art) {
     var ar = lang === 'ar';
@@ -447,7 +462,7 @@ window.TOR = (function () {
     var ph = el('div', 'ph');
     ph.appendChild(el('span', null, wtype === 'walkthrough' ? (lang === 'ar' ? 'حل تحدٍّ' : 'Challenge Writeup') : T.article));
     card.appendChild(ph);
-    var h3 = el('h3');
+    var h3 = el('h3'); if (/^articles/.test(page)) h3.setAttribute('aria-level', '2');
     var link = el('a', null, L(a.title));
     link.href = (lang === 'ar' ? 'article-ar.html' : 'article-en.html') + '?a=' + encodeURIComponent(a.id);
     h3.appendChild(link); card.appendChild(h3);
@@ -461,10 +476,10 @@ window.TOR = (function () {
     var item = (TOR.param('a') || TOR.param('id')) ? TOR.find('articles', TOR.param('a') || TOR.param('id')) : TOR.visible('articles')[0];
     var reader = document.getElementById('reader');
     if (!item) {
-      if (reader) reader.appendChild(el('p', 'notice', lang === 'ar' ? 'لا توجد كتابات بعد.' : 'No writeups yet.'));
+      missingRecord(reader, lang === 'ar' ? 'رايتب غير متاح' : 'Writeup unavailable', lang === 'ar' ? 'هذا الرايتب غير منشور حاليًا.' : 'This writeup is not published right now.', 'tablet');
     } else {
       document.title = (L(item.seo_title||{})||L(item.title)) + (lang === 'ar' ? ' · مينا مكس' : ' · Mina Max');
-      var md=L(item.meta_description||{});if(md){var mm=document.querySelector('meta[name=description]')||document.createElement('meta');mm.name='description';mm.content=md;document.head.appendChild(mm)}
+      var md=L(item.meta_description||{});if(md){var mdEl=document.querySelector('meta[name=description]')||document.createElement('meta');mdEl.name='description';mdEl.content=md;document.head.appendChild(mdEl)}
       var cur = document.getElementById('crumb-cur'); if (cur) cur.textContent = L(item.title);
       var ban = document.querySelector('.pagehead .banner');
       if (ban && TOR.imgOk(item.image)) TOR.setImgSrc(ban, item.image);
@@ -500,10 +515,7 @@ window.TOR = (function () {
     currentChallenge = ch;
     if (!ch) {
       var zm0 = document.getElementById('zone-main');
-      if (zm0) zm0.appendChild(emptyState(lang === 'ar' ? 'لا يوجد تحدٍّ هنا' : 'No challenge here', lang === 'ar' ? 'هذا التحدي غير منشور حاليًا.' : 'This challenge is not published right now.', 'anubis'));
-      var h1e = document.getElementById('item-title'); if (h1e) h1e.textContent = lang === 'ar' ? 'تحدٍّ غير متاح' : 'Challenge unavailable';
-      var cure = document.getElementById('crumb-cur'); if (cure) cure.textContent = lang === 'ar' ? 'غير متاح' : 'Unavailable';
-      var toce = document.getElementById('toc'); if (toce) { toce.style.display = 'none'; if (toce.parentNode) toce.parentNode.style.gridTemplateColumns = '1fr'; }
+      missingRecord(zm0, lang === 'ar' ? 'تحدٍّ غير متاح' : 'Challenge unavailable', lang === 'ar' ? 'هذا التحدي غير منشور حاليًا.' : 'This challenge is not published right now.', 'anubis');
       ['walkthrough-section','region-repo','region-artifacts','region-hints','region-flag'].forEach(function (id) {
         var x = document.getElementById(id); if (x) x.style.display = 'none';
       });
@@ -535,9 +547,9 @@ window.TOR = (function () {
       var repoBox = document.getElementById('repo-body');
       if (repoBox) {
         if (ch.repo && TOR.urlOk(ch.repo.url)) {
-          var ra = el('a', 'repo-link', (lang === 'ar' ? ch.repo.label_ar : ch.repo.label_en) || 'Repository');
-          ra.href = ch.repo.url; ra.target = '_blank'; ra.rel = 'noopener noreferrer';
-          repoBox.appendChild(ra);
+          var repoA = el('a', 'repo-link', (lang === 'ar' ? ch.repo.label_ar : ch.repo.label_en) || 'Repository');
+          repoA.href = ch.repo.url; repoA.target = '_blank'; repoA.rel = 'noopener noreferrer';
+          repoBox.appendChild(repoA);
         } else {
           var rrBox = document.getElementById('region-repo'); if (rrBox) rrBox.style.display = 'none';
         }
@@ -618,7 +630,7 @@ window.TOR = (function () {
       tocEntries.push({ id: 'walkthrough-section', text: lang === 'ar' ? 'الحل' : 'Walkthrough' });
       buildToc(document.getElementById('toc'), tocEntries);
       var tocMeta = document.querySelector('#toc .toc-meta span:last-child');
-      if (tocMeta) { if (L(ch.difficulty)) tocMeta.textContent = (lang === 'ar' ? 'الصعوبة: ' : 'Difficulty: ') + L(ch.difficulty); else tocMeta.style.display = 'none'; }
+      if (tocMeta) { if (L(ch.difficulty)) tocMeta.textContent = (lang === 'ar' ? 'الصعوبة: ' : 'Difficulty: ') + L(ch.difficulty); else tocMeta.parentNode.style.display = 'none'; }
     }
   }
 
@@ -632,7 +644,8 @@ window.TOR = (function () {
   function invCard(it) {
     var card = el('article', 'papyrus');
     var ph = el('div', 'ph'); ph.appendChild(el('span', null, T.investigation)); card.appendChild(ph);
-    var h3 = el('h3'); var link = el('a', null, L(it.title));
+    var h3 = el('h3'); if (/^investigations/.test(page)) h3.setAttribute('aria-level', '2');
+    var link = el('a', null, L(it.title));
     link.href = (lang === 'ar' ? 'investigation-ar.html' : 'investigation-en.html') + '?id=' + encodeURIComponent(it.id);
     h3.appendChild(link); card.appendChild(h3);
     if (L(it.summary)) card.appendChild(el('p', null, L(it.summary)));
@@ -653,7 +666,7 @@ window.TOR = (function () {
     var inv = TOR.param('id') ? TOR.find('investigations', TOR.param('id')) : TOR.visible('investigations')[0];
     var invReader = document.getElementById('reader');
     if (!inv) {
-      if (invReader) invReader.appendChild(el('p', 'notice', lang === 'ar' ? 'ملف التحقيق غير متاح.' : 'This case file is not available.'));
+      missingRecord(invReader, lang === 'ar' ? 'ملف تحقيق غير متاح' : 'Case file unavailable', lang === 'ar' ? 'ملف التحقيق هذا غير منشور حاليًا.' : 'This case file is not published right now.', 'scales');
     } else {
       document.title = (L(inv.seo_title || {}) || L(inv.title)) + (lang === 'ar' ? ' · مينا مكس' : ' · Mina Max');
       var invDesc = L(inv.meta_description || {}) || L(inv.summary);
@@ -696,7 +709,6 @@ window.TOR = (function () {
         secs.push({ type: 'heading', ar: arTitle, en: enTitle });
         ok.forEach(function (x) { secs.push({ type: 'link', ar: x.label || x.url, en: x.label || x.url, url: x.url }); });
       }
-      function plain(x) { return { ar: x, en: x }; }
       function tableSec(headers, rows) {
         secs.push({ type: 'table', headers: headers.map(function (h) { return { ar: h[0], en: h[1] }; }), rows: rows });
       }
@@ -933,7 +945,7 @@ window.TOR = (function () {
   // ---------- solved-state sync (server truth, local cache fallback) ----------
   (function () {
     var badges = document.querySelectorAll('[data-solve-badge]');
-    if (!badges.length) return;
+    if (!badges.length && !currentChallenge) return;   // the challenge page has no badge but must still restore a solve
     function paint(solvedSet, pendingSet, solveTimes, playerName) {
       badges.forEach(function (b) {
         var id = b.getAttribute('data-solve-badge');
@@ -1003,8 +1015,8 @@ window.TOR = (function () {
         clearTimeout(timer);
         var note = document.getElementById('flag-server-note');
         if (note) note.textContent = lang === 'ar'
-          ? 'التحقق من الفلاج يحتاج تشغيل الخادم المحلي (server/server.js). الحالة المعروضة من هذا المتصفح فقط.'
-          : 'Flag verification needs the local server (server/server.js) running. Status shown is from this browser only.';
+          ? 'تعذّر الاتصال بالخادم. الحالة المعروضة محفوظة في هذا المتصفح فقط.'
+          : 'Could not reach the server. The status shown is saved in this browser only.';
       });
   })();
 
@@ -1023,7 +1035,7 @@ window.TOR = (function () {
     var solversList = document.getElementById('solvers-list');
 
     if (nameIn) {
-      var savedName = localStorage.getItem('tor-player-name') || '';
+      var savedName = TOR.store('tor-player-name');
       if (savedName) nameIn.value = savedName;
     }
 
@@ -1112,6 +1124,13 @@ window.TOR = (function () {
           set('err', lang === 'ar' ? 'محاولات كثيرة بسرعة — انتظر دقيقة وحاول تاني.' : 'Too many attempts — wait a minute and retry.');
           return;
         }
+        if (d.error === 'player_disabled' || d.error === 'unknown_challenge') {
+          btn.disabled = false;
+          set('err', d.error === 'player_disabled'
+            ? (lang === 'ar' ? 'أُوقف الإرسال من هذا المتصفح. تواصل مع صاحب الموقع.' : 'Submissions from this browser are turned off. Contact the site owner.')
+            : (lang === 'ar' ? 'هذا التحدي لا يستقبل حلولًا الآن.' : 'This challenge is not accepting flags right now.'));
+          return;
+        }
         if (d.status === 'verified') {
           btn.disabled = true;
           btn.textContent = lang === 'ar' ? 'فلاج صحيح ✓' : 'Verified ✓';
@@ -1122,7 +1141,7 @@ window.TOR = (function () {
           if (claimForm) {
             claimForm.hidden = false;
             if (nameIn) {
-              var prev = localStorage.getItem('tor-player-name') || '';
+              var prev = TOR.store('tor-player-name');
               if (prev && !nameIn.value) nameIn.value = prev;
               nameIn.focus();
             }
@@ -1150,7 +1169,7 @@ window.TOR = (function () {
         }
       }).catch(function () {
         btn.disabled = false;
-        set('err', lang === 'ar' ? 'الخادم غير متاح — شغّل server/server.js وحاول تاني.' : 'Server unavailable — run server/server.js and retry.');
+        set('err', lang === 'ar' ? 'تعذّر الاتصال بالخادم. حاول مرة أخرى بعد قليل.' : 'Could not reach the server. Try again in a moment.');
       });
     });
 
@@ -1168,7 +1187,7 @@ window.TOR = (function () {
           if (nameIn) nameIn.focus();
           return;
         }
-        localStorage.setItem('tor-player-name', nameVal);
+        TOR.store('tor-player-name', nameVal);
         if (claimBtn) claimBtn.disabled = true;
         set('load', '<span class="spinner"></span> ' + (lang === 'ar' ? 'جارٍ تسجيل حلك…' : 'Recording solve…'), true);
         fetch(TOR.apiBase() + '/api/claim', {
@@ -1191,7 +1210,9 @@ window.TOR = (function () {
             loadSolvers();
           } else {
             if (claimBtn) claimBtn.disabled = false;
-            set('err', lang === 'ar' ? 'تعذّر تسجيل الاسم — تأكد من التحقق من الفلاج أولاً.' : 'Could not record name — make sure the flag is verified first.');
+            set('err', res.code === 429 ? (lang === 'ar' ? 'محاولات كثيرة بسرعة — انتظر دقيقة وحاول تاني.' : 'Too many attempts — wait a minute and retry.')
+              : d.error === 'name_required' ? (lang === 'ar' ? 'اكتب اسمًا بحروف واضحة، بدون روابط.' : 'Enter a name with letters, without links.')
+              : lang === 'ar' ? 'تعذّر تسجيل الاسم — تأكد من التحقق من الفلاج أولاً.' : 'Could not record name — make sure the flag is verified first.');
           }
         }).catch(function () {
           if (claimBtn) claimBtn.disabled = false;
@@ -1268,9 +1289,10 @@ window.TOR = (function () {
     if (!pre) return;
     var text = pre.innerText;
     function done() {
-      var old = b.textContent;
+      if (!b.dataset.label) b.dataset.label = b.textContent;   // a second click must not store "Copied" as the label
       b.textContent = b.dataset.copiedLabel || 'Copied';
-      setTimeout(function () { b.textContent = old; }, 1600);
+      clearTimeout(b._t);
+      b._t = setTimeout(function () { b.textContent = b.dataset.label; }, 1600);
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done).catch(function () { fallback(); });
@@ -1387,7 +1409,7 @@ window.TOR = (function () {
  if(s.mode==='light')document.documentElement.classList.add('light-mode');
  var name=s[ar?'name_ar':'name_en'],desc=s[ar?'description_ar':'description_en'];
  if(name)document.querySelectorAll('.brand .name,.brand-name').forEach(e=>e.textContent=name);
- if(desc){var m=document.querySelector('meta[name=description]')||document.createElement('meta');m.name='description';m.content=desc;document.head.appendChild(m)}
+ if(desc){var md=document.querySelector('meta[name=description]')||document.createElement('meta');md.name='description';md.content=desc;document.head.appendChild(md)}
  if(s.logo&&TOR.imgOk(s.logo)){var old=document.querySelector('.brand svg,.brand .brand-eye');if(old){var im=document.createElement('img');im.src=s.logo;im.alt='';im.style.cssText='width:32px;height:32px;object-fit:contain';old.replaceWith(im)}}
  if(s.favicon&&TOR.imgOk(s.favicon)){var f=document.querySelector('link[rel=icon]')||document.createElement('link');f.rel='icon';f.href=s.favicon;document.head.appendChild(f)}
  if(s.social_image&&TOR.imgOk(s.social_image)){var m=document.createElement('meta');m.setAttribute('property','og:image');m.content=new URL(s.social_image,location.href).href;document.head.appendChild(m)}

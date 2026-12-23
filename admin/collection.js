@@ -223,8 +223,9 @@ function bind(c,item,CFG,id){
   if(!id){var fid=document.getElementById('f-id');if(fid)out.id=fid.value.trim()}
   var errs=document.getElementById('errs');
   A.api('/admin/api/collection/'+CFG.col+(id?'/'+encodeURIComponent(id):''),{method:id?'PUT':'POST',body:out}).then(function(r){
+   errs.style.display='';
    if(r._code===200){A.toast(A.t('saved'),'ok');if(!id)setTimeout(function(){location.replace(CFG.col+'.html?edit=1&id='+encodeURIComponent(r.id))},500)}
-   else{errs.style.display='block';errs.textContent=(r.details&&r.details.join(' · '))||r.error||A.t('failed');window.scrollTo(0,0)}
+   else{errs.style.display='block';errs.textContent=A.errOf(r);window.scrollTo(0,0)}
   }).catch(function(){A.toast(A.t('errNet'),'err')});
  };
 }

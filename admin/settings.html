@@ -32,7 +32,7 @@ A.boot().then(function(ok){
    var configFields=[['name_ar','اسم الموقع (عربي)','Website name AR'],['name_en','اسم الموقع (إنجليزي)','Website name EN'],['description_ar','وصف الموقع (عربي)','Website description AR'],['description_en','وصف الموقع (إنجليزي)','Website description EN'],['logo','مسار الشعار','Logo path'],['favicon','مسار الأيقونة','Favicon path'],['social_image','صورة المشاركة','Social sharing image'],['other_link','رابط آخر https','Other link https'],['base_url','نطاق الموقع https للـ sitemap','Site origin https (for sitemap)'],['gold','اللون الذهبي #HEX','Gold accent #HEX']];
    html+='<section class="panel" id="site-config"><h2>'+(ar?'إعدادات الهوية والمظهر':'Identity and appearance')+'</h2><p class="sub">'+(ar?'الروابط الخارجية لا تُفحص تلقائيًا. RTL يتبع اللغة تلقائيًا.':'External links are not verified automatically. RTL follows the selected language.')+'</p>'+
     '<div class="row2">'+configFields.map(function(f){return '<div class="field'+(/_ar$/.test(f[0])?' ar-only':'')+'"><label>'+A.esc(ar?f[1]:f[2])+'</label><input class="input'+(/^(logo|favicon|social_image|other_link|base_url|gold)$/.test(f[0])?' mono':'')+'"'+(/_ar$/.test(f[0])?'':' dir="ltr"')+' data-cfg="'+f[0]+'"></div>'}).join('')+'</div>'+
-    '<div class="field mt-2"><label class="check"><input type="checkbox" data-cfg="arabic_enabled" id="cfg-arabic-enabled"> <span>'+(ar?'تفعيل الموقع العربي (Enable Arabic site)':'Enable Arabic site')+'</span></label><p class="hint">When OFF, the public site serves English only while retaining your stored Arabic copy safely.</p></div>'+
+    '<div class="field mt-2"><label class="check"><input type="checkbox" data-cfg="arabic_enabled" id="cfg-arabic-enabled"> <span>'+(ar?'تفعيل الموقع العربي (Enable Arabic site)':'Enable Arabic site')+'</span></label><p class="hint">'+(ar?'عند إيقافه يعرض الموقع الإنجليزية فقط، ويفضل النص العربي محفوظًا.':'When off, the public site serves English only and your Arabic text stays saved.')+'</p></div>'+
     '<div class="row3">'+
      '<div class="field"><label for="cfg-default-lang">'+(ar?'اللغة الافتراضية':'Default language')+'</label><select class="input" data-cfg="default_language" id="cfg-default-lang"><option value="en">English</option><option value="ar">العربية</option></select></div>'+
      '<div class="field"><label for="cfg-mode">'+(ar?'المظهر':'Appearance')+'</label><select class="input" id="cfg-mode" data-cfg="mode"><option value="dark">Dark</option><option value="light">Light</option></select></div>'+
@@ -51,9 +51,13 @@ A.boot().then(function(ok){
     html+='<section class="panel"><h2>'+A.esc(g)+'</h2>';
     groups[g].forEach(function(f){
      var base=f.page+'-',sfx=':'+f.key;
+     // long or multi-line texts need a textarea: a one-line input drops the line breaks
+     var box=function(cls,dir,k,ph){var v=vals[k]||'';
+      return (/\n/.test(v)||v.length>70||/title$|text$|intro$|sub$/.test(f.key))
+       ?'<textarea class="input'+cls+'"'+dir+' rows="'+(v.length>140?5:2)+'" data-k="'+k+'" placeholder="'+ph+'">'+A.esc(v)+'</textarea>'
+       :'<input class="input'+cls+'"'+dir+' data-k="'+k+'" value="'+A.esc(v)+'" placeholder="'+ph+'">'};
      html+='<div class="field"><label>'+A.esc(f.label||f.key)+'</label><div class="row2">'+
-      '<input class="input ar-only" data-k="'+base+'ar'+sfx+'" value="'+A.esc(vals[base+'ar'+sfx]||'')+'" placeholder="العربية">'+
-      '<input class="input" dir="ltr" data-k="'+base+'en'+sfx+'" value="'+A.esc(vals[base+'en'+sfx]||'')+'" placeholder="English">'+
+      box(' ar-only','',base+'ar'+sfx,'العربية')+box('',' dir="ltr"',base+'en'+sfx,'English')+
      '</div></div>';
     });
     html+='</section>';
@@ -82,16 +86,16 @@ A.boot().then(function(ok){
    document.getElementById('cfg-arabic-enabled').onchange=syncArabicUi;
    document.getElementById('cfg-save').onclick=function(){
     var o={};c.querySelectorAll('[data-cfg]').forEach(function(i){o[i.dataset.cfg]=i.type==='checkbox'?!!i.checked:i.value});
-    function doSave(done){A.api('/admin/api/site-settings',{method:'PUT',body:o}).then(function(r){if(done)done();if(r._code===200){wasArabic=o.arabic_enabled;document.body.classList.toggle('en-only',!wasArabic);A.toast(A.t('saved'),'ok');setTimeout(function(){location.reload()},350)}else A.toast(r.error||A.t('failed'),'err')})}
+    function doSave(done){A.api('/admin/api/site-settings',{method:'PUT',body:o}).then(function(r){if(done)done();if(r._code===200){wasArabic=o.arabic_enabled;document.body.classList.toggle('en-only',!wasArabic);A.toast(A.t('saved'),'ok');setTimeout(function(){location.reload()},350)}else A.toast(A.errOf(r),'err')}).catch(function(e){if(done)done();if(!e||!e.auth)A.toast(A.t('errNet'),'err')})}
     if(wasArabic&&!o.arabic_enabled){
-     A.modal({title:ar?'تعطيل الموقع العربي؟':'Disable Arabic site?',body:'When OFF, the public site serves English only while retaining your stored Arabic copy safely.',confirmLabel:A.t('save'),onConfirm:doSave});
+     A.modal({title:ar?'تعطيل الموقع العربي؟':'Disable Arabic site?',body:ar?'عند إيقافه يعرض الموقع الإنجليزية فقط، ويفضل النص العربي محفوظًا.':'When off, the public site serves English only and your Arabic text stays saved.',confirmLabel:A.t('save'),onConfirm:doSave});
     }else doSave();
    };
    document.getElementById('pw-save').onclick=function(){
     var pass=document.getElementById('pw-new').value;
     if(pass!==document.getElementById('pw-confirm').value||pass.length<10){A.toast(ar?'تأكد من تطابق الكلمتين وطولهما':'Check matching passwords and length','err');return}
     A.modal({title:ar?'تغيير كلمة المرور؟':'Change password?',body:ar?'ستنتهي جميع الجلسات.':'All sessions will end.',danger:true,onConfirm:function(done){
-     A.api('/admin/api/password',{method:'PUT',body:{current:document.getElementById('pw-current').value,password:pass}}).then(function(r){done();if(r._code===200)location.replace('login.html');else A.toast(r.error||A.t('failed'),'err')});
+     A.api('/admin/api/password',{method:'PUT',body:{current:document.getElementById('pw-current').value,password:pass}}).then(function(r){done();if(r._code===200)location.replace('login.html');else A.toast(A.errOf(r),'err')}).catch(function(e){done();if(!e||!e.auth)A.toast(A.t('errNet'),'err')});
     }});
    };
    var bar=document.getElementById('savebar');
@@ -115,13 +119,13 @@ A.boot().then(function(ok){
    document.getElementById('seo-save').onclick=function(){
     A.api('/admin/api/seo',{method:'PUT',body:{ar:{description:document.getElementById('seo-ar').value,keywords:document.getElementById('seo-ar-kw').value},en:{description:document.getElementById('seo-en').value,keywords:document.getElementById('seo-en-kw').value}}}).then(function(r){
      if(r._code===200){A.toast(A.t('saved')+' — SEO ('+r.pages+' '+(ar?'صفحات':'pages')+')','ok');document.getElementById('seo-note').textContent=(ar?'يُطبّق على ':'Applied across ')+r.pages+(ar?' صفحات عامة':' public routes')}
-     else A.toast(r.error||A.t('failed'),'err');
+     else A.toast(A.errOf(r),'err');
     }).catch(function(){A.toast(A.t('errNet'),'err')});
    };
    document.getElementById('saveall').onclick=function(){
     A.api('/admin/api/content/fixed',{method:'PUT',body:{values:changed}}).then(function(r){
      if(r._code===200){A.toast(A.t('saved')+' ('+r.count+')','ok');Object.assign(vals,changed);for(var k in changed)delete changed[k];c.querySelectorAll('.dirty').forEach(function(x){x.classList.remove('dirty')});refresh()}
-     else A.toast(r.error||A.t('failed'),'err');
+     else A.toast(A.errOf(r),'err');
     }).catch(function(){A.toast(A.t('errNet'),'err')});
    };
   }).catch(function(){c.innerHTML='<div class="empty"><h3>'+A.t('errNet')+'</h3></div>'});

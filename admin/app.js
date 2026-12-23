@@ -18,7 +18,7 @@ var dict={
   unsavedWarn:'لديك تعديلات غير محفوظة.',
   fixedSess:'جلسة ثابتة (١٢ ساعة)',
   lang:'العربية',skipMain:'تخطي إلى المحتوى',
-  loading:'جارٍ التحميل…',errNet:'تعذّر الاتصال بالخادم المحلي. شغّل: node server/server.js',
+  loading:'جارٍ التحميل…',errNet:'تعذّر الاتصال بالخادم. تأكد من الاتصال وحاول مرة أخرى.',tooMany:'محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.',stHidden:'مخفي',
   demoNote:'تحديات تجريبية مفعّلة',soon:'قريبًا',save:'حفظ',cancel:'إلغاء',edit:'تحرير',create:'إنشاء',
   del:'حذف',search:'بحث…',actions:'إجراءات',empty:'لا عناصر بعد',emptySub:'ابدأ بإنشاء أول عنصر.',
   sChal:'التحديات',sArt:'الرايتبس',sInv:'التحقيقات',sSolves:'حلول مسجّلة',sSubs:'محاولات (١٤ يومًا)',sPlayers:'اللاعبون',sAvail:'متاح الآن',
@@ -50,7 +50,7 @@ var dict={
   unsavedWarn:'You have unsaved changes.',
   fixedSess:'Fixed 12h session',
   lang:'English',skipMain:'Skip to main content',
-  loading:'Loading…',errNet:'Cannot reach the local server. Run: node server/server.js',
+  loading:'Loading…',errNet:'Could not reach the server. Check the connection and try again.',tooMany:'Too many attempts. Wait a minute and try again.',stHidden:'Hidden',
   demoNote:'Sample challenges present',soon:'Soon',save:'Save',cancel:'Cancel',edit:'Edit',create:'Create',
   del:'Delete',search:'Search…',actions:'Actions',empty:'Nothing here yet',emptySub:'Create the first item to get started.',
   sChal:'Challenges',sArt:'Writeups',sInv:'Investigations',sSolves:'Recorded solves',sSubs:'Submissions',sPlayers:'Players',sAvail:'Available now',
@@ -69,8 +69,8 @@ var dict={
  }
 };
 
-function lang(){var l=localStorage.getItem(LS+'lang');return l==='en'?'en':'ar'}
-function setLang(l){localStorage.setItem(LS+'lang',l);location.reload()}
+function lang(){var l='';try{l=localStorage.getItem(LS+'lang')}catch(e){}return l==='en'?'en':'ar'}
+function setLang(l){try{localStorage.setItem(LS+'lang',l)}catch(e){}location.reload()}
 function t(k){var d=dict[lang()];return d[k]!==undefined?d[k]:k}
 var CSRF=null,ME=null,sessionExpiry=Date.now()+12*3600*1000;
 
@@ -165,6 +165,9 @@ var ICONS={
  menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',
  eye:'<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>'
 };
+// Rendered 3D objects used for navigation and empty places; small controls keep the line icons.
+var ART={dash:'eye',search:'magnifier',flag:'anubis',doc:'tablet',box:'chest',img:'picture',tags:'tag',send:'scroll',key:'key',users:'senet',list:'hourglass',gear:'gear'};
+function art(n,s){return ART[n]?'<img class="art" src="../assets/obj-'+ART[n]+'-still.webp" alt="" width="'+(s||30)+'" height="'+(s||30)+'">':icon(n,s)}
 function icon(n,s){return '<svg width="'+(s||17)+'" height="'+(s||17)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICONS[n]+'</svg>'}
 
 var NAV=[
@@ -199,7 +202,7 @@ function shell(active,crumb,cb){
  NAV.forEach(function(g){
   nav+='<div class="grp">'+esc(t(g.grp))+'</div>';
   g.items.forEach(function(it){
-   nav+='<a href="'+it.href+'"'+(it.id===active?' class="on" aria-current="page"':'')+'>'+icon(it.icon)+'<span>'+esc(t(it.t))+'</span></a>';
+   nav+='<a href="'+it.href+'"'+(it.id===active?' class="on" aria-current="page"':'')+'>'+art(it.icon,30)+'<span>'+esc(t(it.t))+'</span></a>';
   });
  });
  var expTxt=fmtTs(new Date(sessionExpiry).toISOString());
@@ -207,7 +210,7 @@ function shell(active,crumb,cb){
  '<a class="skip-link" href="#content">'+esc(t('skipMain'))+'</a>'+
  '<div class="scrim" id="scrim"></div><div class="app">'+
  '<aside class="side" id="side" aria-label="'+esc(t('brand'))+'">'+
-  '<div class="side-brand"><span class="mark">'+icon('flag',18)+'</span><span><b>'+esc(t('brand'))+'</b><span>'+esc(t('brandSub'))+'</span></span></div>'+
+  '<div class="side-brand"><span class="mark">'+art('dash',44)+'</span><span><b>'+esc(t('brand'))+'</b><span>'+esc(t('brandSub'))+'</span></span></div>'+
   '<div class="side-frieze" aria-hidden="true"></div>'+
   '<nav class="side-nav" aria-label="main">'+nav+'</nav>'+
   '<div class="side-foot" id="side-foot"><span class="mono">'+esc(t('fixedSess'))+'</span><span>'+(L==='ar'?'تنتهي: ':'Ends: ')+esc(expTxt)+'</span></div>'+
@@ -229,7 +232,7 @@ function shell(active,crumb,cb){
    '<span class="lang-sw" role="group" aria-label="Language"><button type="button" class="'+(L==='ar'?'on':'')+'" data-lang="ar">ع</button><button type="button" class="'+(L==='en'?'on':'')+'" data-lang="en">EN</button></span>'+
    '<a class="icon-btn" href="../index.html" target="_blank" rel="noopener" title="'+esc(t('viewSite'))+'" aria-label="'+esc(t('viewSite'))+'">'+icon('ext')+'</a>'+
    '<button type="button" class="icon-btn" id="logout" title="'+esc(t('logout'))+'" aria-label="'+esc(t('logout'))+'">'+icon('out')+'</button>'+
-   '<div class="dd"><button type="button" class="user-chip" id="profile" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-menu" aria-label="'+esc(t('nSettings'))+'"><span class="ava">'+esc((ME&&ME.username||'?').slice(0,2).toUpperCase())+'</span><span>'+esc(ME&&ME.username||'')+'</span></button><div class="dd-menu" id="profile-menu" hidden role="menu"><a role="menuitem" href="settings.html">'+esc(t('nSettings'))+'</a><a role="menuitem" href="audit.html">'+esc(t('nAudit'))+'</a></div></div>'+
+   '<div class="dd"><button type="button" class="user-chip" id="profile" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-menu" title="'+esc(t('nSettings'))+'"><span class="ava" aria-hidden="true">'+esc((ME&&ME.username||'?').slice(0,2).toUpperCase())+'</span><span>'+esc(ME&&ME.username||'')+'</span></button><div class="dd-menu" id="profile-menu" hidden role="menu"><a role="menuitem" href="settings.html">'+esc(t('nSettings'))+'</a><a role="menuitem" href="audit.html">'+esc(t('nAudit'))+'</a></div></div>'+
   '</div>'+
  '</header><main class="content" id="content" tabindex="-1"><div class="skel" style="min-height:120px"></div><div class="skel"></div><div class="skel"></div></main></div></div>';
 
@@ -321,8 +324,43 @@ function shell(active,crumb,cb){
  scrim.onclick=function(){closeDrawer(true)};
  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&side.classList.contains('open'))closeDrawer(true)});
 
+ new MutationObserver(function(){tieLabels(cont)}).observe(cont,{childList:true,subtree:true});
  cb(cont);
 }
+
+// Give every form control a name for screen readers: one control gets a real <label for>, language pairs get aria-label.
+var labelSeq=0;
+function tieLabels(root){
+ root.querySelectorAll('.field,.fcol').forEach(function(f){
+  var l=f.firstElementChild;if(!l||l.tagName!=='LABEL'||l.htmlFor||l.querySelector('input,select,textarea'))return;
+  var cs=[].filter.call(f.querySelectorAll('input,select,textarea'),function(x){return x.type!=='checkbox'&&!x.id&&!x.getAttribute('aria-label')&&!x.closest('.sec-row,label')});
+  if(!cs.length)return;
+  if(cs.length===1){cs[0].id='lb-'+(++labelSeq);l.htmlFor=cs[0].id;return}
+  cs.forEach(function(x){
+   var inner=x.closest('.field'),il=inner&&inner!==f&&inner.firstElementChild;
+   x.setAttribute('aria-label',l.textContent.trim()+' — '+((il&&il.tagName==='LABEL'&&il.textContent.trim())||x.placeholder||(x.dataset.part||'')));
+  });
+ });
+ root.querySelectorAll('.tbl-wrap:not([tabindex])').forEach(function(w){w.tabIndex=0});   // wide tables can be scrolled with the keyboard
+ root.querySelectorAll('.sec-row,.hint-row').forEach(function(r){r.querySelectorAll('input:not([type=checkbox]),select,textarea').forEach(function(x){
+  if(!x.id&&!x.getAttribute('aria-label')&&!x.closest('label'))x.setAttribute('aria-label',x.placeholder||x.dataset.s||x.dataset.p||'');
+ })});
+ var names={'data-up':['نقل لأعلى','Move up'],'data-dn':['نقل لأسفل','Move down'],'data-hup':['نقل لأعلى','Move up'],'data-hdn':['نقل لأسفل','Move down']};
+ Object.keys(names).forEach(function(k){root.querySelectorAll('['+k+']:not([aria-label])').forEach(function(b){b.setAttribute('aria-label',names[k][lang()==='ar'?0:1])})});
+ root.querySelectorAll('button.danger:not([aria-label])').forEach(function(b){if(b.textContent.trim()==='×')b.setAttribute('aria-label',t('del'))});
+}
+
+// Validation messages arrive in Arabic or English from the server; show them in the dashboard language.
+var ERR_EN=[['المعرّف (id) لازم حروف إنجليزية صغيرة وأرقام وشرطات','ID must use lowercase letters, numbers and dashes'],['نص طويل جدًا أو غير صالح','text is too long or invalid'],['صورة غير صالحة (assets/ أو صورة مرفوعة)','invalid image (use an assets/ path or an uploaded image)'],['الصورة غير صالحة','invalid image'],['حروف وأرقام وشرطات فقط','letters, numbers and dashes only'],['لازم https أو فاضي','must be an https link or empty'],['نوع قسم غير معروف','unknown block type'],['قسم غير صالح','invalid block'],['عنصر غير صالح','invalid item'],['عدد كبير جدًا (الحد 50)','too many items (max 50)'],['معرّف مكرر','duplicate ID'],['غير صالح','is invalid']];
+var CODE={ar:{duplicate_id:'المعرّف أو الرابط المختصر مستخدم بالفعل.',duplicate_slug:'الرابط المختصر مستخدم بالفعل.',payload_too_large:'المحتوى أكبر من المسموح.',incorrect_current_password:'كلمة المرور الحالية غير صحيحة.',password_same_as_current:'اختر كلمة مرور مختلفة عن الحالية.',password_10_to_200_chars:'كلمة المرور من 10 إلى 200 حرف.',invalid_asset_path:'مسار الصورة لازم يبدأ بـ assets/ وينتهي بامتداد صورة.',https_required:'الرابط لازم يبدأ بـ https://',invalid_gold_colour:'اكتب اللون بصيغة ‎#D7B776.',invalid_base_url:'اكتب النطاق فقط، مثل https://example.com',rate_limited:'محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.',tag_not_found:'الوسم غير موجود.',not_found:'العنصر غير موجود.',invalid:'راجع الحقول المطلوبة.'},
+ en:{duplicate_id:'That ID or slug is already in use.',duplicate_slug:'That slug is already in use.',payload_too_large:'The content is larger than allowed.',incorrect_current_password:'The current password is not correct.',password_same_as_current:'Choose a password different from the current one.',password_10_to_200_chars:'Passwords need 10 to 200 characters.',invalid_asset_path:'Image paths must start with assets/ and end with an image extension.',https_required:'Links must start with https://',invalid_gold_colour:'Write the colour like #D7B776.',invalid_base_url:'Write only the origin, for example https://example.com',rate_limited:'Too many attempts. Wait a minute and try again.',tag_not_found:'That tag was not found.',not_found:'That item was not found.',invalid:'Check the required fields.'}};
+function errText(x){
+ var s=String(x||'');
+ if(CODE[lang()][s])return CODE[lang()][s];
+ if(lang()==='en')ERR_EN.forEach(function(p){s=s.split(p[0]).join(p[1])});
+ return s||t('failed');
+}
+function errOf(r){return (r&&r.details&&r.details.length)?r.details.map(errText).join(' · '):errText((r&&(r.detail||r.error))||'')}
 
 function badge(txt,kind){return '<span class="badge '+(kind||'dim')+'">'+esc(txt)+'</span>'}
 function fmtTs(s){if(!s)return '—';var d=new Date(s);return d.toLocaleDateString(lang()==='ar'?'ar-EG-u-nu-latn':'en-GB',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString(lang()==='ar'?'ar-EG-u-nu-latn':'en-GB',{hour:'2-digit',minute:'2-digit'})}
@@ -387,5 +425,5 @@ function sectionFields(el,s){
  el.appendChild(w);
 }
 
-window.TORADMIN={sectionFields:sectionFields,csrf:function(){return CSRF},t:t,lang:lang,setLang:setLang,arabicEnabled:function(){return !!(ME&&ME.arabic_enabled)},api:api,boot:boot,shell:shell,esc:esc,toast:toast,modal:modal,icon:icon,badge:badge,fmtTs:fmtTs,actLabel:actLabel,resLabel:resLabel};
+window.TORADMIN={sectionFields:sectionFields,csrf:function(){return CSRF},t:t,lang:lang,setLang:setLang,arabicEnabled:function(){return !!(ME&&ME.arabic_enabled)},api:api,boot:boot,shell:shell,esc:esc,toast:toast,modal:modal,icon:icon,art:art,errText:errText,errOf:errOf,badge:badge,fmtTs:fmtTs,actLabel:actLabel,resLabel:resLabel};
 })();

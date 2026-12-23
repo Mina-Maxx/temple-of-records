@@ -15,8 +15,9 @@
 var A=window.TORADMIN;
 var id=new URLSearchParams(location.search).get('id');
 var item=null;
+var PLAIN=['heading','paragraph','quote','callout','link','inline_code','chips']; // blocks whose text lives in ar/en
 var SEC_TYPES=['heading','paragraph','list','code','callout','quote','image','table','link','inline_code'];
-function blank(){return {id:'',hidden:false,sample:false,featured:false,solution_public:false,status:'published',image:'',date:'',publish_at:'',level:'',tags:[],attack:[],title:{ar:'',en:''},slug:{ar:'',en:''},excerpt:{ar:'',en:''},chips:[],sections:[],category:{ar:'',en:''},difficulty:{ar:'',en:''},est_time:{ar:'',en:''},availability:'soon',repo:{url:'',label_ar:'',label_en:''},hints:[],flag:{format_ar:'',format_en:''},artifacts:[]}}
+function blank(){return {id:'',hidden:false,sample:false,featured:false,solution_public:false,status:'draft',image:'',date:'',publish_at:'',level:'',tags:[],attack:[],title:{ar:'',en:''},slug:{ar:'',en:''},excerpt:{ar:'',en:''},chips:[],sections:[],category:{ar:'',en:''},difficulty:{ar:'',en:''},est_time:{ar:'',en:''},availability:'soon',repo:{url:'',label_ar:'',label_en:''},hints:[],flag:{format_ar:'',format_en:''},artifacts:[]}}
 A.boot().then(function(ok){
  if(!ok)return;
  function start(){
@@ -150,10 +151,10 @@ A.boot().then(function(ok){
   var isSol=s.zone==='solution';
   var el=document.createElement('div');el.className='sec-row'+(isSol?' is-solution':'');
   el.innerHTML='<div class="head"><span class="num">'+(zPos+1)+'</span>'+
-   '<select class="input" data-s="type">'+SEC_TYPES.map(function(t){return '<option'+(s.type===t?' selected':'')+'>'+t+'</option>'}).join('')+'</select>'+
+   '<select class="input" data-s="type">'+(SEC_TYPES.indexOf(s.type)<0?[s.type]:[]).concat(SEC_TYPES).map(function(t){return '<option'+(s.type===t?' selected':'')+'>'+t+'</option>'}).join('')+'</select>'+
    '<select class="input" data-s="zone"><option value="main"'+(s.zone!=='solution'?' selected':'')+'>'+(A.lang()==='ar'?'رئيسي':'main')+'</option><option value="solution"'+(s.zone==='solution'?' selected':'')+'>'+(A.lang()==='ar'?'الحل':'solution')+'</option></select>'+
    '<span style="flex:1"></span><button type="button" class="btn sm ghost" data-up>↑</button><button type="button" class="btn sm ghost" data-dn>↓</button><button type="button" class="btn sm danger" data-del>×</button></div>'+
-   '<div class="mini-grid"><textarea class="input ar-only" data-s="ar" rows="2" placeholder="العربية">'+A.esc(s.ar||'')+'</textarea>'+
+   '<div class="mini-grid"'+(PLAIN.indexOf(s.type)<0?' hidden':'')+'><textarea class="input ar-only" data-s="ar" rows="2" placeholder="العربية">'+A.esc(s.ar||'')+'</textarea>'+
    '<textarea class="input" data-s="en" rows="2" dir="ltr" placeholder="English">'+A.esc(s.en||'')+'</textarea></div>'+
    (s.type==='code'?'<textarea class="input mono mt-2" dir="ltr" rows="4" data-s="code" placeholder="code">'+A.esc(s.code||'')+'</textarea>':'');
   el.querySelector('[data-s=type]').onchange=function(){s.type=this.value;paintSecs()};
@@ -231,7 +232,7 @@ A.boot().then(function(ok){
     var v=document.getElementById('newflag').value.trim();if(!v)return;
     A.modal({title:ar?'حفظ الفلاج؟':'Save flag?',body:ar?'سيتم تحديث فلاج التحدي فورًا على الخادم.':'Updates the challenge flag hash immediately on the server.',danger:true,onConfirm:function(done){
      A.api('/admin/api/challenges/'+encodeURIComponent(id)+'/flag',{method:'PUT',body:{flag:v,confirm_replace:true}}).then(function(r){
-      done();if(r._code===200){A.toast(A.t('updated'),'ok');paintFlag()}else A.toast(r.detail||r.error||A.t('failed'),'err');
+      done();if(r._code===200){A.toast(A.t('updated'),'ok');paintFlag()}else A.toast(A.errOf(r),'err');
      }).catch(function(){done();A.toast(A.t('errNet'),'err')});
     }});
    };
@@ -249,7 +250,7 @@ A.boot().then(function(ok){
    if(path[0]==='tags'||path[0]==='attack'){v=inp.value.split(',').map(function(x){return x.trim()}).filter(Boolean)}
    o[path[path.length-1]]=v;
   });
-  if(!id)out.id=(document.getElementById('f-id')||{}).value||out.id;
+  if(!id)out.id=((document.getElementById('f-id')||{}).value||'').trim()||out.id;
   return out;
  }
  function save(){
@@ -258,7 +259,7 @@ A.boot().then(function(ok){
   var body=collect();
   A.api(id?'/admin/api/challenges/'+encodeURIComponent(id):'/admin/api/challenges',{method:id?'PUT':'POST',body:body}).then(function(r){
    if(r._code===200){A.toast(A.t('saved'),'ok');if(!id)setTimeout(function(){location.replace('challenge-edit.html?id='+encodeURIComponent(r.id))},500)}
-   else{errs.innerHTML='<b>'+A.t('failed')+'</b><ul>'+(r.details||[r.error||'?']).map(function(d){return '<li>'+A.esc(d)+'</li>'}).join('')+'</ul>';errs.className='errlist on';window.scrollTo(0,0)}
+   else{errs.innerHTML='<b>'+A.t('failed')+'</b><ul>'+(r.details||[r.detail||r.error]).map(function(d){return '<li>'+A.esc(A.errText(d))+'</li>'}).join('')+'</ul>';errs.className='errlist on';window.scrollTo(0,0)}
   }).catch(function(){A.toast(A.t('errNet'),'err')});
  }
 });

@@ -36,7 +36,7 @@ function paint(){
  var ar=A.lang()==='ar';
  document.documentElement.lang=A.lang();document.documentElement.dir=ar?'rtl':'ltr';document.body.classList.toggle('en',!ar);
  document.title=(ar?'إدارة المعبد — ':'Temple Admin — ')+A.t('login');
- document.getElementById('mark').innerHTML=A.icon('flag',24);
+ document.getElementById('mark').innerHTML=A.art('dash',84);
  document.getElementById('ttl').textContent=mode==='setup'?A.t('setupTitle'):A.t('login');
  document.getElementById('sub').textContent=mode==='setup'?A.t('setupSub'):A.t('loginSub');
  document.getElementById('lu').textContent=A.t('username');
@@ -67,7 +67,7 @@ form.addEventListener('submit',function(e){
     location.replace('/admin/index.html');
    }
   } else {
-   err.textContent=(x.j&&x.j.detail)||A.t('wrongCred');err.className='login-error on';
+   err.textContent=x.c===429?A.t('tooMany'):((x.j&&x.j.detail)||A.t('wrongCred'));err.className='login-error on';
   }
  })
  .catch(function(){err.textContent=A.t('errNet');err.className='login-error on'});

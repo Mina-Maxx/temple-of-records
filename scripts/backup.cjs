@@ -21,7 +21,7 @@ const dest = path.join(backupsDir, stamp);
 
 fs.mkdirSync(dest, { recursive: true });
 // never copy the backups folder into itself when it lives inside the data dir
-if (fs.existsSync(dataDir)) fs.cpSync(dataDir, path.join(dest, 'data'), { recursive: true, filter: src => !path.resolve(src).startsWith(backupsDir) });
+if (fs.existsSync(dataDir)) fs.cpSync(dataDir, path.join(dest, 'data'), { recursive: true, filter: src => { const p = path.resolve(src); return p !== backupsDir && !p.startsWith(backupsDir + path.sep); } });
 if (fs.existsSync(flagsFile)) fs.copyFileSync(flagsFile, path.join(dest, 'flags.json'));
 const assetsDir = path.join(root, 'assets');
 if (fs.existsSync(assetsDir)) fs.cpSync(assetsDir, path.join(dest, 'assets'), { recursive: true });
@@ -35,4 +35,4 @@ while (dirs.length > keep) {
   const old = dirs.shift();
   fs.rmSync(path.join(backupsDir, old), { recursive: true, force: true });
 }
-console.log('Backup created:', dest, `(kept ${Math.min(keep, dirs.length + 1)} recent)`);
+console.log('Backup created:', dest, `(kept ${dirs.length} recent)`);

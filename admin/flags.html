@@ -49,17 +49,17 @@ A.boot().then(function(ok){
       if(!v)return;
       A.modal({title:ar?'تحديث الفلاج؟':'Update flag?',body:(ar?'سيُحفظ فلاج «'+id+'» بتجزئة scrypt فورًا (تبقى الحلول السابقة مسجلة).':'The flag for "'+id+'" will be hashed with scrypt and active immediately; prior solves stay intact.'),danger:true,onConfirm:function(done){
        A.api('/admin/api/challenges/'+encodeURIComponent(id)+'/flag',{method:'PUT',body:{flag:v,confirm_replace:true}}).then(function(r){
-        done();if(r._code===200){A.toast(A.t('updated'),'ok');setTimeout(function(){location.reload()},400)}else A.toast(r.detail||r.error||A.t('failed'),'err');
+        done();if(r._code===200){A.toast(A.t('updated'),'ok');setTimeout(function(){location.reload()},400)}else A.toast(A.errOf(r),'err');
        }).catch(function(){done();A.toast(A.t('errNet'),'err')});
       }});
      };
     });
     document.getElementById('pol-save').onclick=function(){
      A.api('/admin/api/flag-policy',{method:'PUT',body:{case_sensitive:document.getElementById('pol-case').value==='1',format_hint:document.getElementById('pol-fmt').value}}).then(function(r){
-      if(r._code===200)A.toast(A.t('updated'),'ok');else A.toast(r.error||A.t('failed'),'err');
+      if(r._code===200)A.toast(A.t('updated'),'ok');else A.toast(A.errOf(r),'err');
      }).catch(function(){A.toast(A.t('errNet'),'err')});
     };
-   });
+   }).catch(function(){c.innerHTML='<div class="empty"><h3>'+A.t('errNet')+'</h3></div>'});
   }).catch(function(){c.innerHTML='<div class="empty"><h3>'+A.t('errNet')+'</h3></div>'});
  });
 });

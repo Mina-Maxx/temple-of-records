@@ -67,10 +67,10 @@ function isDisabled(identity) {
 const HOST = process.env.TOR_HOST || (process.env.PORT ? '0.0.0.0' : '127.0.0.1');
 // Deployment switches:
 //   PORT                 cloud providers (Render, Koyeb) inject PORT; binds to 0.0.0.0 automatically
-//   TOR_HTTPS=1          site is served over HTTPS by a proxy: Secure cookie + HSTS
+//   TOR_HTTPS=1/0        site is served over HTTPS by a proxy: Secure cookie + HSTS (on by default when NODE_ENV=production)
 //   TOR_TRUST_PROXY=1/0  override proxy header trust (auto-enabled with PORT unless explicitly 0)
 //   TOR_DEV_CORS=1       allow cross-origin API calls (only for the file:// preview)
-const HTTPS_MODE = process.env.TOR_HTTPS === '1' || process.env.NODE_ENV === 'production';
+const HTTPS_MODE = admin.HTTPS_MODE;
 const TRUST_PROXY = process.env.TOR_TRUST_PROXY === '1' || (process.env.TOR_TRUST_PROXY !== '0' && !!process.env.PORT);
 const DEV_CORS = process.env.TOR_DEV_CORS === '1';
 const { clientIp: resolveClientIp } = require('./client-ip');
@@ -83,8 +83,20 @@ const RATE_PER_IDENTITY_CHALLENGE = 5;
 const RATE_PER_IP = 60;
 const RATE_PER_IP_CHALLENGE = 20;
 
+// IPs are stored only as a keyed hash. The key never leaves the data directory; a plain SHA-256 of an
+// IPv4 address could be reversed by trying every address.
+const IP_KEY_FILE = path.join(DATA_DIR, 'ip-key');
+let ipKey = '';
+try { ipKey = fs.readFileSync(IP_KEY_FILE, 'utf8').trim(); } catch (e) { /* first run */ }
+if (!/^[a-f0-9]{64}$/.test(ipKey)) {
+  ipKey = crypto.randomBytes(32).toString('hex');
+  try { fs.writeFileSync(IP_KEY_FILE, ipKey, { mode: 0o600 }); } catch (e) { console.error('ip key not saved:', e.message); }
+}
+function hashIp(ip) { return crypto.createHmac('sha256', ipKey).update(String(ip)).digest('hex').slice(0, 16); }
+
 // ---------- solve store ----------
 let solves = readJsonCached(SOLVES_FILE, {});
+for (const id of Object.keys(solves)) if (!solves[id] || !Object.keys(solves[id]).length) delete solves[id];   // left by older versions
 function saveSolves() { writeJsonAtomic(SOLVES_FILE, solves); }
 // Deleting a challenge must also drop its solves, or a new challenge with the same id inherits them.
 admin.setPurgeHook(id => {
@@ -159,7 +171,10 @@ function readJsonBody(req, res, limit, onJson) {
     if (tooBig) return json(res, 413, { error: 'payload_too_large' }, true);
     let data;
     try { data = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (e) { return json(res, 400, { error: 'bad_json' }, true); }
-    onJson(data);
+    try { onJson(data); } catch (e) {
+      console.error('api error:', e && e.message);
+      if (!res.headersSent) json(res, 500, { error: 'internal' }, true); else res.end();
+    }
   });
   req.on('close', () => {
     if (handled || res.writableEnded) return;
@@ -273,15 +288,15 @@ function handleApi(req, res, url, ip) {
       if (!challenge || !admin.challengeIsOpen(challenge)) return json(res, 404, { error: 'unknown_challenge' }, true);
       if (!name) return json(res, 400, { error: 'name_required' }, true);
       if (!rateOk('claim:' + identity + ':' + challenge, RATE_PER_IP_CHALLENGE)) return json(res, 429, { error: 'rate_limited' }, true);
-      solves[identity] = solves[identity] || {};
-      if (solves[identity][challenge]) {
+      const mine = solves[identity] || {};
+      if (mine[challenge]) {
         const curName = playerDisplayName(loadPlayerNames()[identity]);
-        return json(res, 200, { status: 'already', ts: solves[identity][challenge], name: curName }, true);
+        return json(res, 200, { status: 'already', ts: mine[challenge], name: curName }, true);
       }
       const verTs = verified[identity] && verified[identity][challenge];
       if (!verTs) return json(res, 403, { error: 'flag_not_verified' }, true);
       const ts = verTs;
-      solves[identity][challenge] = ts;
+      (solves[identity] = solves[identity] || {})[challenge] = ts;
       saveSolves();
       if (verified[identity]) { delete verified[identity][challenge]; saveVerified(); }
       savePlayerName(identity, name);
@@ -289,7 +304,7 @@ function handleApi(req, res, url, ip) {
         id: crypto.randomBytes(8).toString('hex'), ts,
         identity, name, challenge, result: 'correct',
         flag_masked: '(claimed)',
-        ip_hash: crypto.createHash('sha256').update(ip).digest('hex').slice(0, 16)
+        ip_hash: hashIp(ip)
       };
       try { appendLogRotating(path.join(DATA_DIR, 'submissions.jsonl'), JSON.stringify(rec2) + '\n'); } catch (e) { console.error('submissions log failed:', e.message); }
       return json(res, 200, { status: 'correct', ts, name }, true);
@@ -324,16 +339,17 @@ function handleApi(req, res, url, ip) {
           id: crypto.randomBytes(8).toString('hex'), ts: new Date().toISOString(),
           identity, name: who || 'Pending name', challenge, result,
           flag_masked: flag.slice(0, 3) + '\u2026(' + flag.length + ')',
-          ip_hash: crypto.createHash('sha256').update(ip).digest('hex').slice(0, 16)
+          ip_hash: hashIp(ip)
         };
         try { appendLogRotating(path.join(DATA_DIR, 'submissions.jsonl'), JSON.stringify(rec2) + '\n'); } catch (e) { console.error('submissions log failed:', e.message); }
       };
-      solves[identity] = solves[identity] || {};
-      if (solves[identity][challenge]) {
+      // Never create an empty record for a wrong guess: it would inflate the player count and grow forever.
+      const mine = solves[identity] || {};
+      if (mine[challenge]) {
         const curName = playerDisplayName(loadPlayerNames()[identity]);
         if (hasName) savePlayerName(identity, name);
         logSub('already', hasName ? name : curName);
-        return json(res, 200, { status: 'already', ts: solves[identity][challenge], name: hasName ? name : curName }, true);
+        return json(res, 200, { status: 'already', ts: mine[challenge], name: hasName ? name : curName }, true);
       }
       const policy = flagsNow._policy || {};
       // rec.ci = hashed lowercased (set while the policy was case-insensitive); otherwise try the exact text first
@@ -343,7 +359,7 @@ function handleApi(req, res, url, ip) {
       if (flagOk) {
         const ts = new Date().toISOString();
         if (hasName) {
-          solves[identity][challenge] = ts;
+          (solves[identity] = solves[identity] || {})[challenge] = ts;
           saveSolves();
           if (verified[identity] && verified[identity][challenge]) { delete verified[identity][challenge]; saveVerified(); }
           savePlayerName(identity, name);
@@ -369,7 +385,7 @@ const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
-  '.webp': 'image/webp', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8',
+  '.webp': 'image/webp', '.gif': 'image/gif', '.woff': 'font/woff', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8',
   '.pcap': 'application/vnd.tcpdump.pcap', '.pdf': 'application/pdf'
 };
 const COMPRESSIBLE_EXTS = new Set(['.html', '.css', '.js', '.json', '.svg', '.xml', '.txt']);
@@ -400,14 +416,16 @@ function sendResponse(req, res, opts) {
       return res.end();
     }
   }
+  // Key on the body itself when the caller gave no key, so two different pages can never share a compressed copy.
+  const ck = (status === 200 && (cacheKey || etag)) || 'body:' + bodyEtag(buf);
   let payload = buf;
   if (isText && buf.length >= 256) {
     const ae = String(req.headers['accept-encoding'] || '').toLowerCase();
     if (ae.includes('br')) {
-      payload = getCompressed(cacheKey || etag || '', buf, 'br');
+      payload = getCompressed(ck, buf, 'br');
       headers['Content-Encoding'] = 'br';
     } else if (ae.includes('gzip')) {
-      payload = getCompressed(cacheKey || etag || '', buf, 'gzip');
+      payload = getCompressed(ck, buf, 'gzip');
       headers['Content-Encoding'] = 'gzip';
     }
   }
@@ -570,7 +588,7 @@ function serveStatic(req, res, url) {
       });
     }
 
-    const cc = isAdminRoute ? 'no-store' : (isAsset ? 'public, max-age=2592000' : 'public, max-age=0, must-revalidate');
+    const cc = isAdminRoute ? 'no-store' : (isAsset ? 'public, max-age=3600, stale-while-revalidate=604800' : 'public, max-age=0, must-revalidate');
     const etag = isAdminRoute ? null : statEtag;
     if (etag && req.headers['if-none-match'] === etag) {
       res.writeHead(304, {
@@ -636,9 +654,9 @@ function handleRequest(req, res) {
   if (url.pathname === '/health' || url.pathname.startsWith('/api/')) return handleApi(req, res, url, ip);
   if (url.pathname.startsWith('/admin/api/')) {
     Promise.resolve(admin.handle(req, res, url, ip)).catch(e => {
-      res.writeHead(500, { 'Content-Type': 'application/json' });
+      console.error('admin api error:', e && e.message);
+      if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: 'internal' }));
-      console.error('admin api error:', e.message);
     });
     return;
   }
@@ -655,6 +673,10 @@ const server = http.createServer((req, res) => {
 process.on('uncaughtException', e => console.error('uncaughtException:', e && e.stack || e));
 process.on('unhandledRejection', e => console.error('unhandledRejection:', e && e.stack || e));
 
+server.on('error', e => {   // e.g. port already in use: exit instead of idling without a server
+  console.error('server error:', e && e.message);
+  if (!server.listening) process.exit(1);
+});
 server.listen(PORT, HOST, () => {
   console.log(`Temple of Records demo server: http://${HOST}:${PORT}`);
   console.log('Static site + flag API. Local demo only — not production hosting.');

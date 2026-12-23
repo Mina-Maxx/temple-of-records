@@ -8,6 +8,7 @@ Thumbs.db
 # Temp files
 *.tmp
 *.log
+!artifacts/**/*.log
 
 # Runtime data & backups
 backups/
@@ -22,3 +23,4 @@ server/data/players_names.json
 server/data/players_state.json
 server/data/verified.json
 server/data/seo.json
+server/data/ip-key

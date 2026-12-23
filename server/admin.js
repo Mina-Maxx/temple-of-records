@@ -33,8 +33,9 @@ fs.mkdirSync(DATA_DIR, { recursive: true });
 const SESSION_TTL_MS = 12 * 3600 * 1000;
 const DUMMY_SCRYPT_SALT = 'tor-dummy-salt-0000';
 
-// Session cookie flags. TOR_HTTPS=1 (site served over HTTPS) adds Secure.
-const COOKIE_FLAGS = 'HttpOnly; SameSite=Strict' + (process.env.TOR_HTTPS === '1' ? '; Secure' : '') + '; Path=/admin';
+// Session cookie flags. HTTPS mode (TOR_HTTPS=1, or production unless TOR_HTTPS=0) adds Secure.
+const HTTPS_MODE = process.env.TOR_HTTPS === '1' || (process.env.NODE_ENV === 'production' && process.env.TOR_HTTPS !== '0');
+const COOKIE_FLAGS = 'HttpOnly; SameSite=Strict' + (HTTPS_MODE ? '; Secure' : '') + '; Path=/admin';
 
 // Magic bytes for allowed raster image uploads (SVG blocked: active same-origin content).
 const MAGIC = [
@@ -147,11 +148,13 @@ function readJsonLinesCached(f) {
   const sig = `${st.mtimeMs}:${st.ctimeMs}:${st.size}`;
   const hit = jsonLinesCache.get(f);
   if (hit && hit.sig === sig) return hit.rows;
-  let rows = [];
-  try {
-    rows = fs.readFileSync(f, 'utf8').trim().split('\n').filter(Boolean).map(line => JSON.parse(line));
-  } catch (e) {
-    rows = [];
+  // One damaged line (a crash mid-write) must not hide the whole log.
+  const rows = [];
+  let text = '';
+  try { text = fs.readFileSync(f, 'utf8'); } catch (e) { return []; }
+  for (const line of text.split('\n')) {
+    if (!line.trim()) continue;
+    try { const row = JSON.parse(line); if (row && typeof row === 'object') rows.push(row); } catch (e) { /* skip damaged line */ }
   }
   jsonLinesCache.set(f, { sig, rows });
   return rows;
@@ -492,6 +495,7 @@ async function handleEntryCrud(req, res, sess, id, kind) {
     const next = v.value[kind][0];
     if (checkSlugConflict(list, next, entry.id, arOn)) return json(res, 409, { error: 'duplicate_slug' });
     next.updated_at = new Date().toISOString();
+    if (entry.archived_from && next.status === 'archived') next.archived_from = entry.archived_from;   // keep what Restore needs
     list[list.indexOf(entry)] = next;
     publishStore(st);
     audit(sess.username, auditPrefix + 'update', entry.id, 'ok');
@@ -813,7 +817,10 @@ async function handle(req, res, url, ip) {
     const customMap = readMediaMap(MEDIA_DIR);
     const names = new Set([...builtinMap.keys(), ...customMap.keys()]);
     const out = [];
+    // Interface parts (textures, rendered objects, scene masks) are not content; list them only if overridden.
+    const isInterfacePart = f => /^(ui-|obj-|frieze\.)|-live\.webp$/.test(f);
     for (const f of names) {
+      if (isInterfacePart(f) && !customMap.has(f)) continue;
       const bStat = builtinMap.get(f);
       const cStat = customMap.get(f);
       const stf = cStat || bStat;
@@ -822,7 +829,7 @@ async function handle(req, res, url, ip) {
         name: f,
         bytes: stf.size,
         mtime: stf.mtime.toISOString(),
-        kind: /^jpe?g|png|gif|webp|svg|avif$/.test(ext) ? 'image' : ext,
+        kind: /^(jpe?g|png|gif|webp|svg|avif)$/.test(ext) ? 'image' : ext,
         builtin: !!bStat,
         overridden: !!(bStat && cStat)
       });
@@ -1039,6 +1046,9 @@ async function handle(req, res, url, ip) {
     copy.status = 'draft';
     copy.slug = { ar: '', en: '' };
     copy.featured = false;
+    if (copy.availability === 'archived') copy.availability = 'soon';   // otherwise publishing the copy does nothing
+    delete copy.archived_from;
+    copy.updated_at = new Date().toISOString();
     if (copy.title) {
       if (copy.title.ar) copy.title.ar += ' (نسخة)';
       if (copy.title.en) copy.title.en += ' (copy)';
@@ -1266,8 +1276,19 @@ function challengeIsOpen(id) {
 function mergeArabic(incoming, existing) {
   if (!existing || typeof existing !== 'object') return incoming;
   if (Array.isArray(incoming) && Array.isArray(existing)) {
+    // Arabic text is matched to its English twin first, so reordering or deleting blocks
+    // in English-only mode never attaches Arabic to the wrong block. Position is the fallback.
+    const twinKey = x => (x && typeof x === 'object' && !Array.isArray(x))
+      ? JSON.stringify([x.type || '', x.en || '', x.title_en || '', x.label_en || '', x.code || '', x.src || '', x.url || '', x.t || x.ts || '']) : '';
+    const emptyKey = twinKey({});
+    const twins = new Map();
+    existing.forEach((x, i) => { const k = twinKey(x); if (k && k !== emptyKey && !twins.has(k)) twins.set(k, i); });
+    const claimed = new Set(incoming.map(x => twins.get(twinKey(x))).filter(i => i !== undefined));
     return incoming.map((item, i) => {
       if (item && typeof item === 'object') {
+        const twin = twins.get(twinKey(item));
+        if (twin !== undefined) return mergeArabic(item, existing[twin]);
+        if (!Array.isArray(item) && claimed.has(i)) return item;   // that old block already belongs to another one
         if (typeof item.name === 'string' && item.name) {
           const byName = existing.find(x => x && x.name === item.name);
           if (byName) return mergeArabic(item, byName);
@@ -1300,6 +1321,7 @@ function isArabicEnabled() {
 }
 
 module.exports = {
+  HTTPS_MODE,
   handle,
   setPurgeHook,
   publicContentScript,

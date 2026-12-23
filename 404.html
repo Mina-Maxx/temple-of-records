@@ -14,97 +14,6 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#14110c"/>
 <link rel="apple-touch-icon" href="assets/favicon.svg"/>
-<style>
-.error-page {
-  min-height: 75vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 60px 20px;
-  text-align: center;
-}
-.error-card {
-  max-width: 640px;
-  background: var(--stone);
-  background-image: var(--tex);
-  border: 1px solid var(--hairline);
-  border-radius: 12px;
-  padding: 44px 36px;
-  box-shadow: 0 20px 40px rgba(0,0,0,0.4);
-  position: relative;
-}
-.error-card::before {
-  content: "";
-  position: absolute;
-  top: 0; left: 15%; right: 15%;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, var(--gold), transparent);
-}
-.error-glyph {
-  width: 64px;
-  height: 64px;
-  color: var(--gold);
-  margin-bottom: 16px;
-}
-.error-code {
-  font-family: var(--display-en), 'Cinzel', serif;
-  font-size: clamp(48px, 9vw, 76px);
-  font-weight: 700;
-  color: var(--gold);
-  line-height: 1;
-  letter-spacing: 4px;
-  margin-bottom: 14px;
-  text-shadow: 0 0 20px rgba(215,183,118,0.25);
-}
-.error-title {
-  font-size: 22px;
-  color: var(--paper);
-  margin-bottom: 14px;
-  font-weight: 700;
-}
-.error-desc {
-  font-size: 15px;
-  color: var(--text-dim);
-  line-height: 1.7;
-  margin-bottom: 28px;
-}
-.error-actions {
-  display: flex;
-  gap: 12px;
-  justify-content: center;
-  flex-wrap: wrap;
-}
-.error-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 24px;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-  transition: all .2s;
-}
-.error-btn.primary {
-  background: var(--gold);
-  color: #1b1409;
-  border: 1px solid var(--gold-dim);
-}
-.error-btn.primary:hover {
-  background: #e2c583;
-  transform: translateY(-2px);
-}
-.error-btn.secondary {
-  background: transparent;
-  color: var(--paper);
-  border: 1px solid var(--hairline);
-}
-.error-btn.secondary:hover {
-  border-color: var(--gold);
-  color: var(--gold);
-  transform: translateY(-2px);
-}
-</style>
 </head>
 <body class="ar">
 <a class="skip-link" href="#main-content">تخطي إلى المحتوى</a>
@@ -126,11 +35,7 @@
 
 <main class="container error-page" id="main-content">
 <div class="error-card">
-<svg class="error-glyph" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" viewBox="0 0 24 24">
-  <path d="M12 2a5 5 0 0 1 5 5v3a5 5 0 0 1-10 0V7a5 5 0 0 1 5-5z"></path>
-  <path d="M12 12v10M8 15l-4 2M16 15l4 2M7 9H3M21 9h-4"></path>
-  <circle cx="12" cy="7" r="1.5" fill="currentColor"></circle>
-</svg>
+<img class="error-glyph" src="assets/obj-scarab-still.webp" alt="" width="130" height="130"/>
 <div class="error-code">404</div>
 <h1 class="error-title">لم يُسجَّل هذا الأثر في المعبد</h1>
 <p class="error-desc">
@@ -138,8 +43,8 @@
   <span style="font-size:13.5px; opacity:0.8; display:block; margin-top:8px;">The digital trace you seek has vanished from the records. Return to the preserved chambers.</span>
 </p>
 <div class="error-actions">
-  <a class="error-btn primary" href="index-en.html">Home / معبد السجلات ←</a>
-  <a class="error-btn secondary" href="challenges-en.html">Challenges / التحديات 🏛️</a>
+  <a class="cta" href="index-en.html">Home / معبد السجلات ←</a>
+  <a class="cv-btn ghost" href="challenges-en.html">Challenges / التحديات 🏛️</a>
 </div>
 </div>
 </main>

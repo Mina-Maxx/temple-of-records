@@ -54,11 +54,11 @@ A.boot().then(function(me){
    '</div></div>'+
 
    '<section aria-label="KPIs" class="grid-stats">'+
-    stat(A.t('sInv'),s.investigations||0,(ar?'منشور: ':'Public: ')+(s.investigations_public||0))+
-    stat(A.t('sChal'),s.challenges||0,A.t('sAvail')+': '+(s.challenges_available||0))+
-    stat(A.t('sArt'),s.articles||0,(ar?'منشور بالمحتوى':'Editorial writeups'))+
-    stat(A.t('sSolves'),s.total_solves||0,(ar?'عبر ':'Across ')+(s.players||0)+' '+(ar?'لاعب':'players'))+
-    stat(A.t('sSubs'),sub14,(ar?'الإجمالي الكلي: ':'All-time total: ')+(s.total_submissions||0))+
+    stat(A.t('sInv'),s.investigations||0,(ar?'منشور: ':'Public: ')+(s.investigations_public||0),'search')+
+    stat(A.t('sChal'),s.challenges||0,A.t('sAvail')+': '+(s.challenges_available||0),'flag')+
+    stat(A.t('sArt'),s.articles||0,(ar?'منشور بالمحتوى':'Editorial writeups'),'doc')+
+    stat(A.t('sSolves'),s.total_solves||0,(ar?'عبر ':'Across ')+(s.players||0)+' '+(ar?'لاعب':'players'),'key')+
+    stat(A.t('sSubs'),sub14,(ar?'الإجمالي الكلي: ':'All-time total: ')+(s.total_submissions||0),'send')+
    '</section>'+
 
    '<div class="dash-grid">'+
@@ -106,7 +106,7 @@ A.boot().then(function(me){
   }).catch(function(){c.innerHTML='<div class="panel"><div class="empty"><h3>'+A.t('errNet')+'</h3></div></div>'});
  });
  function stBox(lbl,n,kind){return '<div class="status-pill"><div class="n">'+n+'</div><div class="lbl">'+A.badge(lbl,kind)+'</div></div>'}
- function stat(k,v,d){return '<div class="stat"><div class="k">'+A.esc(k)+'</div><div class="v">'+v+'</div>'+(d?'<div class="d">'+A.esc(d)+'</div>':'')+'</div>'}
+ function stat(k,v,d,i){return '<div class="stat">'+(i?A.art(i,54):'')+'<div class="k">'+A.esc(k)+'</div><div class="v">'+v+'</div>'+(d?'<div class="d">'+A.esc(d)+'</div>':'')+'</div>'}
  function fmtUptime(sec){var h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;return h?h+'h '+m+'m':m?m+'m '+s+'s':s+'s'}
  function dualChart(days){
   var W=520,H=150,P=34,max=Math.max(1,Math.max.apply(null,days.map(function(d){return Math.max(d.submissions||0,d.solves||0)})));

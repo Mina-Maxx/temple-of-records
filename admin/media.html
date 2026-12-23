@@ -73,10 +73,10 @@ A.boot().then(function(ok){
        done2();
        A.modal({title:(ar?'استبدال ملف':'Replace file'),body:(ar?'«'+file.name+'» موجود بالفعل. استبداله؟':'"'+file.name+'" already exists. Replace it?'),danger:true,onConfirm:function(done){
         prog(0);
-        xhrUpload(true,function(r2){done2();done();if(r2._code===200){A.toast(A.t('updated'),'ok');load()}else A.toast(r2.detail||r2.error||A.t('failed'),'err')});
+        xhrUpload(true,function(r2){done2();done();if(r2._code===200){A.toast(A.t('updated'),'ok');load()}else A.toast(A.errOf(r2),'err')});
        }});
       }
-      else{done2();A.toast(r.detail||r.error||A.t('failed'),'err')}
+      else{done2();A.toast(A.errOf(r),'err')}
      });
     };
     rd.readAsDataURL(file);
@@ -90,11 +90,11 @@ A.boot().then(function(ok){
        done();
        A.modal({title:(ar?'الملف مستخدم':'File in use'),body:(ar?'«'+b.dataset.del+'» مُشار إليه في: '+(r.refs||[]).join('، ')+'. الحذف قد يكسر المرجع. حذفه على أي حال؟':'"'+b.dataset.del+'" is referenced by: '+(r.refs||[]).join(', ')+'. Deleting may break references. Delete anyway?'),danger:true,onConfirm:function(d2){
         A.api('/admin/api/media/'+encodeURIComponent(b.dataset.del),{method:'DELETE',headers:{'x-force':'1'}}).then(function(r2){
-         d2();if(r2._code===200){A.toast(A.t('updated'),'ok');load()}else A.toast(r2.error||A.t('failed'),'err');
+         d2();if(r2._code===200){A.toast(A.t('updated'),'ok');load()}else A.toast(A.errOf(r2),'err');
         }).catch(function(){d2();A.toast(A.t('errNet'),'err')});
        }});
       }
-      else{done();A.toast(r.error||A.t('failed'),'err')}
+      else{done();A.toast(A.errOf(r),'err')}
      }).catch(function(){done();A.toast(A.t('errNet'),'err')});
     }});
    }});

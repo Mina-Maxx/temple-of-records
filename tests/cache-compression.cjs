@@ -42,7 +42,7 @@ function reqRaw(p, headers = {}) {
 
     // 3. Assets 30-day cache + never compressed
     const img = await reqRaw('/assets/hero.jpg', { 'Accept-Encoding': 'br, gzip' });
-    check(img.status === 200 && img.headers['cache-control'] === 'public, max-age=2592000', 'assets/hero.jpg cached 30 days');
+    check(img.status === 200 && img.headers['cache-control'] === 'public, max-age=3600, stale-while-revalidate=604800', 'assets/hero.jpg cached 1 hour, then revalidated (a replaced image shows up)');
     check(!img.headers['content-encoding'], 'raster image is never compressed');
     const img304 = await reqRaw('/assets/hero.jpg', { 'If-None-Match': img.headers['etag'] });
     check(img304.status === 304, 'assets/hero.jpg returns 304 on matching ETag');

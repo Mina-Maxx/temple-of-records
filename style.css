@@ -1110,7 +1110,7 @@ footer.site nav a{font-size:14px;padding:6px 0}
   /* small cards become plain rows, so the page is shorter */
   [data-page^="about"] .cv-skills-grid,[data-page^="about"] .honor-grid,[data-page^="about"] .about-cards{gap:0;grid-template-columns:1fr;border:1px solid var(--hairline);border-radius:8px;overflow:hidden;padding:0;margin-bottom:36px}
   [data-page^="about"] :is(.cv-skill-card,.honor-card,.about-cards .card){border:0;border-radius:0;border-bottom:1px solid var(--hairline);padding:14px 16px;grid-column:auto}
-  [data-page^="about"] :is(.cv-skill-card,.honor-card,.about-cards .card):last-child{border-bottom:0}
+  [data-page^="about"] .cv-skill-card:last-child{border-bottom:0}
   .about-cards .card .ci{display:none}
 }
 .cv-entry-date{grid-row:1/span 4}
@@ -1333,3 +1333,42 @@ html.light-mode :is(.path p,.about-cards p,.honor-card p,.cv-skill-card p,.path 
 }
 [data-page^="about"] .sec-h,[data-page^="about"] .ot-panel{scroll-margin-top:192px}
 @media (max-width:760px){.about-nav{top:calc(67px + var(--cornice-h))}[data-page^="about"] .sec-h,[data-page^="about"] .ot-panel{scroll-margin-top:168px}}
+
+/* anchors stop below the sticky header and its cornice */
+[id^="sec-"],[id^="brief-"],[id^="region-"],#walkthrough-section{scroll-margin-top:124px}
+.toc{top:124px}
+
+/* 404 */
+.error-page{min-height:70vh;display:grid;place-items:center;padding-block:56px}
+.error-card{max-width:640px;text-align:center;background:#17241f var(--slab) center/520px;border:22px solid transparent;border-image:url(assets/ui-frame.webp) 70/22px stretch;box-shadow:var(--lift);padding:18px 26px 26px}
+.error-glyph{width:130px;height:130px;object-fit:contain;margin:0 auto 6px;display:block;filter:drop-shadow(0 12px 10px rgba(0,0,0,.6))}
+.error-code{font-family:var(--display-en);font-weight:700;font-size:clamp(48px,9vw,76px);line-height:1;color:#f0cf8a;margin-bottom:12px}
+.error-title{font-size:22px;color:var(--paper);margin-bottom:12px}
+.error-desc{color:#d3cdb9;font-size:15.5px;margin-bottom:22px}
+.error-actions{display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap}
+.error-actions .cta{margin:0}
+
+/* download buttons inside evidence tables */
+table.artifacts td a.btn-mini,table.artifacts td a.btn-mini:hover{color:#2a1804;background:var(--leaf) center/160px;border:1px solid #7a4d12;border-radius:3px;text-decoration:none;font-weight:700}
+table.artifacts td a.btn-mini.ghost,table.artifacts td a.btn-mini.ghost:hover{color:#f3d9a0;background:rgba(5,10,9,.7);border-color:#8a6328}
+
+/* paper: plain ink, nothing hidden by an unfinished reveal, no decoration */
+@media print{
+  .rise{opacity:1!important;transform:none!important}
+  body,.cv-list,.cv-skill-card,.honor-card,.about-cards .card,.papyrus-reader,.detail-grid>.prose{background:#fff!important;color:#111!important;border:0!important;border-image:none!important;box-shadow:none!important}
+  body::before,main.container::before,main.container::after,.torch,.live-scene,header.site,footer.site,.about-nav,.cv-actions,.obj,.cv-list::before,.cv-list::after,.sec-h::after,.about-hero img,.toc,.crumb{display:none!important}
+  main *{color:#111!important;-webkit-text-fill-color:#111!important;background:none!important;filter:none!important}
+  .cv-entry,.honor-card{break-inside:avoid}
+}
+
+/* ink on papyrus: every small label reaches 4.5:1 on the darkest grain */
+.papyrus .ph span,.papyrus .foot,.papyrus p{color:#3a2a10}
+.papyrus-reader p,.papyrus-reader strong,.papyrus-reader .callout{color:#33270f}
+.papyrus-reader :not(td):not(th)>a{color:#542f06}
+.papyrus-reader .callout .callout-title,.papyrus-reader .tl-row .tl-t{color:#33270f}
+.cv-entry .cv-entry-date{color:#661f06}
+.cv-entry .cv-entry-role{color:#073f3b}
+.cv-entry .cv-stack{color:#47290a}
+.solve-badge{color:#b79a63}
+.papyrus-reader table th{color:#e0c07d}
+.papyrus-reader table td{color:#e6dfcb}

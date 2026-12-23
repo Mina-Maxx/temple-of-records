@@ -22,6 +22,7 @@ A.boot().then(function(ok){
    function stBadge(it){
     if(it.archived||it.status==='archived')return A.badge(A.t('stArch'),'dim');
     if(it.status==='draft')return A.badge(A.t('stDraft'),'info');
+    if(it.hidden)return A.badge(A.t('stHidden'),'dim');
     if(it.publish_at&&Date.parse(it.publish_at)>Date.now())return A.badge(A.t('stSched'),'warn');
     if(it.sample)return A.badge(A.t('stDemo'),'warn');
     return it.available?A.badge(A.t('stAvail'),'ok'):A.badge(A.t('stPrep'),'info');
@@ -38,7 +39,7 @@ A.boot().then(function(ok){
      if(fSt==='sched'&&!(it.publish_at&&Date.parse(it.publish_at)>Date.now()))return false;
      if(fSt==='demo'&&!it.sample)return false;
      if(fSt==='arch'&&!it.archived&&it.status!=='archived')return false;
-     if(fSt==='avail'&&!(it.available&&!it.archived&&it.status!=='archived'&&!it.sample))return false;
+     if(fSt==='avail'&&!(it.available&&!it.archived&&it.status!=='archived'&&it.status!=='draft'&&!it.hidden&&!it.sample))return false;
      if(fSt==='prep'&&(it.available||it.archived||it.sample||it.status==='draft'))return false;
      if(q){var hay=((arOn?(it.title_ar||''):'')+' '+(it.title_en||'')+' '+it.id+' '+(it.tags||[]).join(' ')).toLowerCase();if(hay.indexOf(q)===-1)return false}
      return true;
@@ -97,7 +98,7 @@ A.boot().then(function(ok){
       var id=b.dataset.arch,it=items.filter(function(x){return x.id===id})[0];
       A.modal({title:A.t('confirm'),body:it.archived?(ar?'استعادة «'+id+'»؟':'Restore "'+id+'" from archive?'):(ar?'أرشفة «'+id+'»؟':'Archive "'+id+'"? '+A.t('confirmDel')),danger:!it.archived,onConfirm:function(done){
        A.api('/admin/api/challenges/'+encodeURIComponent(id)+'/archive',{method:'POST',body:{archived:!it.archived}}).then(function(r){
-        done();if(r._code===200){A.toast(A.t('updated'),'ok');setTimeout(function(){location.reload()},400)}else A.toast(r.error||A.t('failed'),'err');
+        done();if(r._code===200){A.toast(A.t('updated'),'ok');setTimeout(function(){location.reload()},400)}else A.toast(A.errOf(r),'err');
        }).catch(function(){done();A.toast(A.t('errNet'),'err')});
       }});
      };
@@ -107,7 +108,7 @@ A.boot().then(function(ok){
       var id=b.dataset.dup;
       A.modal({title:A.t('confirm'),body:(ar?'تكرار «'+id+'» كنسخة مخفية جديدة (الفلاج لا يُنسخ)؟':'Duplicate "'+id+'" as a new hidden draft copy (flag is not copied)?'),onConfirm:function(done){
        A.api('/admin/api/challenges/'+encodeURIComponent(id)+'/duplicate',{method:'POST'}).then(function(r){
-        done();if(r._code===200){A.toast(A.t('created')+': '+r.id,'ok');setTimeout(function(){location.reload()},500)}else A.toast(r.error||A.t('failed'),'err');
+        done();if(r._code===200){A.toast(A.t('created')+': '+r.id,'ok');setTimeout(function(){location.reload()},500)}else A.toast(A.errOf(r),'err');
        }).catch(function(){done();A.toast(A.t('errNet'),'err')});
       }});
      };
@@ -117,7 +118,7 @@ A.boot().then(function(ok){
       var id=b.dataset.del;
       A.modal({title:A.t('del')+' — '+id,body:(ar?'حذف نهائي للتحدي وفلاجه. لا يمكن التراجع.':'Permanently deletes the challenge and its flag. Cannot be undone.'),danger:true,onConfirm:function(done){
        A.api('/admin/api/challenges/'+encodeURIComponent(id),{method:'DELETE'}).then(function(r){
-        done();if(r._code===200){A.toast(A.t('updated'),'ok');setTimeout(function(){location.reload()},400)}else A.toast(r.error||A.t('failed'),'err');
+        done();if(r._code===200){A.toast(A.t('updated'),'ok');setTimeout(function(){location.reload()},400)}else A.toast(A.errOf(r),'err');
        }).catch(function(){done();A.toast(A.t('errNet'),'err')});
       }});
      };

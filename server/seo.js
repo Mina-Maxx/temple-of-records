@@ -29,6 +29,17 @@ function loc(v, lang, arabicEnabled = true) {
   return v[lang] || v.en || v.ar || '';
 }
 
+// Dates are free text in the CMS; only a real YYYY-MM-DD may reach feeds, sitemap and JSON-LD.
+function isoDay(v) {
+  const m = /^\d{4}-\d{2}-\d{2}/.exec(String(v || ''));
+  return m && !Number.isNaN(Date.parse(m[0])) ? m[0] : '';
+}
+
+// With Arabic off, an item without English text has no public page (injectDetailMeta answers 404).
+function hasPage(item, arabicEnabled) {
+  return arabicEnabled || !!((item.title && item.title.en) || (item.slug && item.slug.en));
+}
+
 function loadSettings(dataDir) {
   return readJsonCached(path.join(dataDir, 'site-settings.json'), {});
 }
@@ -84,7 +95,7 @@ function injectDetailMeta(html, pathname, url, root, dataDir, arabicEnabled = tr
   const pubCols = visibility.publicCollections(loadCollections(dataDir));
   const list = pubCols[colKey] || [];
   const item = list.find(x => x.id === idParam || (x.slug && (x.slug[lang] === idParam || x.slug.ar === idParam || x.slug.en === idParam)));
-  if (!item || (!arabicEnabled && !(item.title && item.title.en) && !(item.slug && item.slug.en))) {
+  if (!item || !hasPage(item, arabicEnabled)) {
     return { status: 404, html: render404(root, arabicEnabled) };
   }
 
@@ -96,7 +107,7 @@ function injectDetailMeta(html, pathname, url, root, dataDir, arabicEnabled = tr
   const desc = plainText(loc(item.meta_description, lang, arabicEnabled) || loc(item.excerpt, lang, arabicEnabled) || loc(item.summary, lang, arabicEnabled) || loc(item.description, lang, arabicEnabled), 160);
 
   let out = html
-    .replace(/<title>[\s\S]*?<\/title>/i, '<title>' + escHtml(fullTitle) + '</title>')
+    .replace(/<title>[\s\S]*?<\/title>/i, () => '<title>' + escHtml(fullTitle) + '</title>')   // function form: "$" in a title is literal
     .replace(/<meta\s+name=["']description["'][^>]*>\s*/gi, '');
 
   const tags = [];
@@ -136,11 +147,12 @@ function injectDetailMeta(html, pathname, url, root, dataDir, arabicEnabled = tr
     author: { '@type': 'Person', name: 'Mina Max' }
   };
   if (desc) ld.description = desc;
-  if (item.date) { ld.datePublished = item.date; ld.dateModified = item.date; }
+  const isoDate = isoDay(item.date);
+  if (isoDate) { ld.datePublished = isoDate; ld.dateModified = isoDate; }
   if (Array.isArray(item.attack) && item.attack.length) ld.keywords = item.attack.join(', ');
   tags.push('<script type="application/ld+json">' + safeJsonLd(ld) + '</script>');
 
-  out = out.replace('</head>', tags.join('\n') + '\n</head>');
+  out = out.replace('</head>', () => tags.join('\n') + '\n</head>');
   if (!arabicEnabled) out = stripArabicFromHtml(out);
   return { status: 200, html: out };
 }
@@ -163,13 +175,13 @@ function injectStaticMeta(html, dataDir, arabicEnabled = true, pathname = '') {
     out = out
       .replace(/<meta\s+name=["']description["'][^>]*>\s*/gi, '')
       .replace(/<meta\s+property=["']og:description["'][^>]*>\s*/gi, '')
-      .replace(/(<meta[^>]*name=["']viewport["'][^>]*\/?>)/i, '$1\n<meta name="description" content="' + escDesc + '"/>\n<meta property="og:description" content="' + escDesc + '"/>');
+      .replace(/(<meta[^>]*name=["']viewport["'][^>]*\/?>)/i, m => m + '\n<meta name="description" content="' + escDesc + '"/>\n<meta property="og:description" content="' + escDesc + '"/>');
   }
   if (d.keywords) {
     const escKw = escHtml(String(d.keywords).replace(/\n/g, ' '));
     out = out
       .replace(/<meta\s+name=["']keywords["'][^>]*>\s*/gi, '')
-      .replace(/(<meta[^>]*name=["']viewport["'][^>]*\/?>)/i, '$1\n<meta name="keywords" content="' + escKw + '"/>');
+      .replace(/(<meta[^>]*name=["']viewport["'][^>]*\/?>)/i, m => m + '\n<meta name="keywords" content="' + escKw + '"/>');
   }
   if (!arabicEnabled) out = stripArabicFromHtml(out);
   return out;
@@ -196,11 +208,12 @@ function renderSitemap(dataDir, arabicEnabled = true) {
   }
   for (const [key, page] of [['articles', 'article'], ['challenges', 'challenge'], ['investigations', 'investigation']]) {
     for (const item of visible[key] || []) {
+      if (!hasPage(item, arabicEnabled)) continue;
       const slugAr = (item.slug && item.slug.ar) || item.id;
       const slugEn = (item.slug && item.slug.en) || item.id;
       const uAr = `${baseUrl}/${page}-ar.html?id=${encodeURIComponent(slugAr)}`;
       const uEn = `${baseUrl}/${page}-en.html?id=${encodeURIComponent(slugEn)}`;
-      const lm = item.date && /^\d{4}-\d{2}-\d{2}/.test(item.date) ? item.date.slice(0, 10) : '';
+      const lm = isoDay(item.date);
       if (arabicEnabled) entries.push({ loc: uAr, ar: uAr, en: uEn, lastmod: lm });
       entries.push({ loc: uEn, ar: arabicEnabled ? uAr : '', en: uEn, lastmod: lm });
     }
@@ -225,18 +238,18 @@ function renderFeed(lang, dataDir, arabicEnabled = true) {
   if (!baseUrl) return null;
 
   const visible = visibility.publicCollections(loadCollections(dataDir));
-  const articles = (visible.articles || []).filter(a => arabicEnabled || (a.title && a.title.en) || (a.slug && a.slug.en));
+  const articles = (visible.articles || []).filter(a => hasPage(a, arabicEnabled));
   const isAr = lang === 'ar';
   const siteName = isAr ? (cfg.name_ar || 'مينا مكس') : (cfg.name_en || 'Mina Max');
   const feedUrl = `${baseUrl}/${isAr ? 'feed-ar.xml' : 'feed.xml'}`;
-  const updated = (articles.map(a => a.date).filter(Boolean).sort().pop() || '2026-01-01') + 'T00:00:00Z';
+  const updated = (articles.map(a => isoDay(a.date)).filter(Boolean).sort().pop() || '2026-01-01') + 'T00:00:00Z';
 
   const itemsXml = articles.map(a => {
     const slug = (a.slug && a.slug[lang]) || a.id;
     const link = `${baseUrl}/article-${lang}.html?id=${encodeURIComponent(slug)}`;
     const title = loc(a.title, lang, arabicEnabled) || a.id;
     const summary = plainText(loc(a.excerpt, lang, arabicEnabled) || '', 300);
-    const upd = (a.date && /^\d{4}-\d{2}-\d{2}/.test(a.date) ? a.date.slice(0, 10) : '2026-01-01') + 'T00:00:00Z';
+    const upd = (isoDay(a.date) || '2026-01-01') + 'T00:00:00Z';
     return `<entry><title>${escHtml(title)}</title><link href="${escHtml(link)}"/><id>${escHtml(link)}</id><updated>${escHtml(upd)}</updated><summary>${escHtml(summary)}</summary></entry>`;
   }).join('\n');
 
