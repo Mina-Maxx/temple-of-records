@@ -384,7 +384,21 @@ window.TOR = (function () {
   }
 
   // intro line, filter bar and end-of-list note around a list
+  // Shown wherever a collection has no public records yet.
+  function emptyState(title, text) {
+    var ar = lang === 'ar';
+    var d = el('div', 'empty-state');
+    d.appendChild(el('h2', '', title));
+    d.appendChild(el('p', '', text));
+    var row = el('div', 'empty-links');
+    var a1 = el('a', 'cv-btn', ar ? 'نبذة والسيرة الذاتية' : 'About & CV'); a1.href = ar ? 'about-ar.html' : 'about-en.html';
+    var a2 = el('a', 'cv-btn ghost', ar ? 'الرئيسية' : 'Home'); a2.href = ar ? 'index-ar.html' : 'index-en.html';
+    row.appendChild(a1); row.appendChild(a2); d.appendChild(row);
+    return d;
+  }
+
   function listChrome(box, kind, items) {
+    if (!items.length) return;
     var ar = lang === 'ar';
     var intro = el('p', 'list-intro', kind === 'challenges'
       ? (ar ? 'تحديات DFIR تفاعلية مبنية على تحليل الأدلة. اكتب الفلاج وبعدين سجّل اسمك بالتوقيت.' : 'Hands-on DFIR challenges built around real evidence. Submit the flag, then record your name and timestamp.')
@@ -485,7 +499,10 @@ window.TOR = (function () {
     currentChallenge = ch;
     if (!ch) {
       var zm0 = document.getElementById('zone-main');
-      if (zm0) zm0.appendChild(el('p', 'notice', lang === 'ar' ? 'لا توجد تحديات بعد.' : 'No challenges yet.'));
+      if (zm0) zm0.appendChild(emptyState(lang === 'ar' ? 'لا يوجد تحدٍّ هنا' : 'No challenge here', lang === 'ar' ? 'هذا التحدي غير منشور حاليًا.' : 'This challenge is not published right now.'));
+      var h1e = document.getElementById('item-title'); if (h1e) h1e.textContent = lang === 'ar' ? 'تحدٍّ غير متاح' : 'Challenge unavailable';
+      var cure = document.getElementById('crumb-cur'); if (cure) cure.textContent = lang === 'ar' ? 'غير متاح' : 'Unavailable';
+      var toce = document.getElementById('toc'); if (toce) { toce.style.display = 'none'; if (toce.parentNode) toce.parentNode.style.gridTemplateColumns = '1fr'; }
       ['walkthrough-section','region-repo','region-artifacts','region-hints','region-flag'].forEach(function (id) {
         var x = document.getElementById(id); if (x) x.style.display = 'none';
       });
@@ -627,7 +644,7 @@ window.TOR = (function () {
     var invBox = document.getElementById('listing');
     var invList = TOR.visible('investigations');
     if (invBox) {
-      if (!invList.length) invBox.appendChild(el('p', 'notice', lang === 'ar' ? 'لا توجد ملفات تحقيق منشورة بعد.' : 'No published case files yet.'));
+      if (!invList.length) invBox.appendChild(emptyState(lang === 'ar' ? 'لا توجد ملفات تحقيق منشورة بعد' : 'No case files published yet', lang === 'ar' ? 'سيضم كل ملف الخط الزمني والسبب الجذري وقواعد الكشف.' : 'Each case file will hold the timeline, the root cause and the detection rules.'));
       invList.forEach(function (it) { invBox.appendChild(invCard(it)); });
     }
   }
@@ -795,7 +812,7 @@ window.TOR = (function () {
     var box = document.getElementById('listing');
     var artsL = TOR.visible('articles');
     if (box) {
-      if (!artsL.length) box.appendChild(el('p', 'notice', lang === 'ar' ? 'لا توجد مقالات بعد — تُضاف من لوحة التحرير.' : 'No articles yet — add them from the editor.'));
+      if (!artsL.length) box.appendChild(emptyState(lang === 'ar' ? 'لا توجد كتابات منشورة بعد' : 'No writeups published yet', lang === 'ar' ? 'ستظهر هنا الشروحات التقنية وحلول التحديات.' : 'Technical explanations and challenge solutions will appear here.'));
       artsL.forEach(function (a) { box.appendChild(articleCard(a)); });
       listChrome(box, 'articles', artsL);
     }
@@ -805,7 +822,7 @@ window.TOR = (function () {
     var chsL = TOR.visible('challenges');
     if (box2) {
       box2.className = 'rec-list';
-      if (!chsL.length) box2.appendChild(el('p', 'notice', lang === 'ar' ? 'لا توجد تحديات بعد — تُضاف من لوحة التحرير.' : 'No challenges yet — add them from the editor.'));
+      if (!chsL.length) box2.appendChild(emptyState(lang === 'ar' ? 'لا توجد تحديات منشورة بعد' : 'No challenges published yet', lang === 'ar' ? 'سيأتي كل تحدٍّ مع أدلته وأسئلته وحل مختوم.' : 'Each challenge will come with its evidence, questions and a sealed walkthrough.'));
       chsL.forEach(function (c) { box2.appendChild(challengeRow(c)); });
       listChrome(box2, 'challenges', chsL);
 
@@ -836,6 +853,10 @@ window.TOR = (function () {
   if (page === 'index-ar' || page === 'index-en') {
     var fc = TOR.visible('challenges').find(function(c){return c.featured}) || TOR.visible('challenges')[0];
     var tab = document.getElementById('feat-challenge');
+    var secCh = document.getElementById('challenges'); if (secCh) secCh.hidden = !fc;
+    // Until something is published, the main button leads to the CV instead of an empty archive.
+    var ctaMain = document.querySelector('.hero-cta-row .cta');
+    if (ctaMain && !fc) { ctaMain.removeAttribute('data-ckey'); ctaMain.href = lang === 'ar' ? 'about-ar.html' : 'about-en.html'; ctaMain.textContent = lang === 'ar' ? 'السيرة الذاتية والخبرات' : 'See my work and CV'; }
     if (tab) {
       if (!fc) { tab.style.display = 'none'; }
       else {
@@ -878,7 +899,7 @@ window.TOR = (function () {
     var box3 = document.getElementById('feat-articles');
     if (box3) {
       var fa = TOR.visible('articles').slice(0, 2);
-      if (!fa.length) { var secArt = document.getElementById('articles'); if (secArt) secArt.style.display = 'none'; }
+      var secArt = document.getElementById('articles'); if (secArt) secArt.hidden = !fa.length;
       if (!fa.length) box3.appendChild(el('p', 'notice', lang === 'ar' ? 'لا توجد كتابات بعد.' : 'No writeups yet.'));
       fa.forEach(function (a) { box3.appendChild(articleCard(a)); });
     }

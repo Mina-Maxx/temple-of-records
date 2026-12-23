@@ -974,3 +974,145 @@ main p a,main li a,main td a,main blockquote a,.callout a{text-decoration:underl
 table.artifacts td a{color:#e8cf8f}
 nav.crumb a{text-decoration:underline;text-underline-offset:2px}
 .papyrus-reader .callout .callout-title{color:#5b4a28}
+
+/* v14: audience paths, results strip, empty states, OT/ICS panel */
+.proof{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);margin:40px 0 0;border-block:1px solid var(--hairline)}
+.proof li{padding:18px 20px;border-inline-start:1px solid var(--hairline)}
+.proof li:first-child{border-inline-start:0}
+.proof strong{display:block;font-family:var(--display-en);font-weight:500;font-size:20px;color:var(--gold)}
+.proof span{font-size:13px;color:var(--text-dim)}
+.paths{padding:56px 0 44px}
+.paths>h2{font-family:var(--display-en);font-weight:500;color:var(--paper);font-size:clamp(24px,3vw,34px);margin-bottom:22px}
+.path-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.path{display:flex;flex-direction:column;background:var(--stone);background-image:var(--tex);border:1px solid var(--hairline);border-radius:8px;padding:24px;text-decoration:none;color:var(--text);transition:border-color .15s,background-color .15s}
+.path:hover{border-color:var(--gold);background-color:var(--stone-2)}
+.path:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.path svg{width:28px;height:28px;color:var(--gold);margin-bottom:14px}
+.path h3{font-size:18px;font-weight:600;color:var(--paper);margin-bottom:8px}
+.path p{font-size:14px;color:var(--text-dim);margin-bottom:18px}
+.path .go{margin-top:auto;font-size:14px;color:var(--teal);text-decoration:underline;text-underline-offset:3px}
+.empty-state{grid-column:1/-1;background:var(--stone);background-image:var(--tex);border:1px solid var(--hairline);border-radius:8px;padding:36px 28px;text-align:center}
+.empty-state h2,.prose .empty-state h2{font-family:var(--display-en);font-weight:500;font-size:22px;color:var(--paper);margin:0 0 8px}
+body.ar .empty-state h2{font-family:var(--body-ar)}
+.empty-state p,.prose .empty-state p{color:var(--text-dim);font-size:14.5px;max-width:none;margin:0 0 20px}
+.empty-links{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.empty-links a{text-decoration:none}
+.ot-panel{scroll-margin-top:96px;margin-bottom:44px}
+.ot-panel>p{color:var(--text);font-size:15px;max-width:70ch;margin-bottom:18px}
+@media (max-width:760px){
+  .proof{grid-template-columns:1fr 1fr;margin-top:28px}
+  .proof li{padding:14px}
+  .proof li:nth-child(odd){border-inline-start:0}
+  .proof li:nth-child(n+3){border-top:1px solid var(--hairline)}
+  .proof strong{font-size:17px}
+  .path-grid{grid-template-columns:1fr;gap:14px}
+  .paths{padding:40px 0 30px}
+}
+.prose .empty-state{background:none;border:0;padding:12px 0}
+.prose .empty-links a.cv-btn:not(.ghost){color:var(--paper-ink)}
+
+/* ===== v15: UI pass — one radius, tighter hero, readable CV, horizontal records ===== */
+[hidden]{display:none!important}
+.brand .name{text-transform:uppercase}
+.tablet,.about-cards .card,.cv-skill-card,.honor-card,.path,.toc,.detail-grid>.prose,.filter-bar,.gate,.scribe img,.about-hero img,.pagehead.detail .banner{border-radius:8px}
+
+/* Hero: message and action together, results visible on the first screen */
+.hero{min-height:clamp(460px,64vh,620px);padding:56px 0}
+.hero .content{max-width:860px}
+.hero .content>.kicker{position:relative;top:auto;margin-bottom:6px}
+.hero h1{font-size:clamp(36px,5vw,62px);line-height:1.15;margin:10px 0 16px;text-wrap:balance}
+.hero .sub{font-size:17px;color:var(--text);max-width:56ch;margin-inline:auto}
+.hero .hero-cta-row{padding:0}
+.hero .cta{margin-top:28px;font-size:15px;padding:14px 32px;border-radius:8px}
+.hero .scrim{background:linear-gradient(180deg,rgba(11,20,20,.55),rgba(11,20,20,.5) 55%,rgba(11,20,20,.95))}
+.cv-btn,.btn,.gate .seal-btn{border-radius:8px}
+.proof{margin-top:0;border-top:0}
+.scribe{padding:36px 0 40px}
+.scribe h2{letter-spacing:.5px;text-wrap:balance}
+
+/* List pages: title sits on the banner instead of a floating pill */
+.pagehead:not(.detail){position:relative;padding-bottom:20px}
+.pagehead:not(.detail) .banner{height:clamp(190px,20vw,270px);margin-bottom:0}
+.pagehead:not(.detail) .head-panel{max-width:none;margin:-36px 0 0;padding:22px 28px;text-align:start;border-radius:8px}
+.pagehead:not(.detail) .head-panel h1{font-size:clamp(24px,3vw,36px);letter-spacing:.5px;line-height:1.25;margin-bottom:4px}
+.pagehead .meta-line{font-size:15px}
+.filter-bar{border-color:var(--hairline)}
+.f-btn{padding:8px 2px;font-size:14px}
+.f-btn:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
+/* Challenge records: picture beside the text */
+@media (min-width:861px){
+  .rec-row.tablet{display:grid;grid-template-columns:minmax(0,34%) minmax(0,1fr)}
+  .rec-row.tablet .scene{height:100%;aspect-ratio:auto;min-height:240px;object-position:center}
+  .rec-row.tablet>a:first-child{display:block;min-height:0;position:relative}
+  .rec-row.tablet>a:first-child .scene{position:absolute;inset:0;min-height:0}
+}
+.chip{letter-spacing:.6px;font-size:11.5px}
+.tablet h3{letter-spacing:0;line-height:1.35;text-wrap:balance}
+.pagehead.detail h1{letter-spacing:.3px;line-height:1.25;font-size:clamp(25px,3vw,36px);text-wrap:balance}
+.toc a{border-radius:4px}
+.toc a:focus-visible,.path .go:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.prose h2{letter-spacing:.5px;font-size:22px}
+.prose>:first-child h2:first-child{margin-top:0}
+
+/* About: section bar, timeline rows instead of stacked boxes */
+.about-nav{position:sticky;top:var(--head-h,75px);z-index:40;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;background:var(--bg);border-block:1px solid var(--hairline);margin-bottom:40px;padding:6px 0}
+.about-nav::-webkit-scrollbar{display:none}
+.about-nav a{flex:none;color:var(--text-dim);text-decoration:none;font-size:14px;padding:9px 14px;border-radius:6px}
+.about-nav a:first-child{margin-inline-start:-2px}
+.about-nav a:hover{color:var(--gold);background:var(--stone)}
+.about-nav a:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+[data-page^="about"] .sec-kick{display:none}
+[data-page^="about"] .sec-h{letter-spacing:.3px;scroll-margin-top:150px;margin-top:8px;margin-bottom:18px}
+[data-page^="about"] .ot-panel{scroll-margin-top:150px}
+.about-hero{padding-bottom:36px}
+.about-hero h1{text-wrap:balance}
+.cv-loc{margin-inline-start:4px}
+.about-cards .card{padding:20px}
+.about-cards h3{letter-spacing:.8px;font-size:14.5px}
+.about-cards p,.cv-skill-card p,.honor-card p{font-size:14.5px;line-height:1.6}
+.cv-skill-card h3{text-transform:none;letter-spacing:0;font-size:15.5px}
+.honor-card .rank-badge{letter-spacing:0;font-size:13px;border-radius:6px}
+.honor-card:hover{transform:none}
+.cv-list{gap:0;margin-bottom:52px}
+.cv-entry{background:none;border:0;border-bottom:1px solid var(--hairline);border-radius:0;padding:20px 0;display:grid;grid-template-columns:200px minmax(0,1fr);column-gap:32px}
+.cv-entry:first-child{padding-top:4px}
+.cv-entry:last-child{border-bottom:0}
+.cv-entry-head{display:contents}
+.cv-entry-head h3{grid-column:2;grid-row:1;font-size:17px}
+.cv-entry-date{grid-column:1;grid-row:1;font-family:var(--body-en);font-size:14px;line-height:1.7;font-variant-numeric:tabular-nums}
+.cv-entry-role,.cv-entry ul,.cv-stack{grid-column:2}
+.cv-entry-role{font-size:14px;margin:2px 0 4px}
+.cv-entry ul{font-size:15px;margin-top:4px;max-width:74ch}
+.cv-entry:not(:has(.cv-entry-date)) h3{grid-column:1;font-size:15.5px}
+.cv-entry>p{grid-column:2;margin:0;font-size:15px;max-width:74ch}
+.about-skills{grid-template-columns:repeat(6,1fr)}
+.about-skills>*{grid-column:span 2}
+.about-skills>:nth-child(n+4){grid-column:span 3}
+.contact-row{padding-bottom:20px}
+
+/* Footer: shorter */
+footer.site{padding:62px 0 28px;margin-top:40px}
+footer.site .mark{display:none}
+footer.site nav a{font-size:14px;padding:6px 0}
+
+@media (max-width:760px){
+  .hero{min-height:0!important;padding:72px 0 56px}
+  .hero .content{padding:0 20px}
+  .hero h1{font-size:clamp(34px,10vw,44px)}
+  .hero .sub{font-size:16px}
+  .pagehead:not(.detail) .head-panel{margin-top:-28px;padding:18px 20px}
+  .about-nav{top:var(--head-h,67px);margin-inline:-24px;padding-inline:14px;margin-bottom:28px}
+  .cv-entry{grid-template-columns:1fr;padding:16px 0}
+  .cv-entry-head h3,.cv-entry-date,.cv-entry-role,.cv-entry ul,.cv-stack,.cv-entry>p,.cv-entry:not(:has(.cv-entry-date)) h3{grid-column:1;grid-row:auto}
+  .cv-entry-date{order:-1;font-size:13.5px}
+  .cv-entry>p{margin-top:4px}
+  /* small cards become plain rows, so the page is shorter */
+  [data-page^="about"] .cv-skills-grid,[data-page^="about"] .honor-grid,[data-page^="about"] .about-cards{gap:0;grid-template-columns:1fr;border:1px solid var(--hairline);border-radius:8px;overflow:hidden;padding:0;margin-bottom:36px}
+  [data-page^="about"] :is(.cv-skill-card,.honor-card,.about-cards .card){border:0;border-radius:0;border-bottom:1px solid var(--hairline);padding:14px 16px;grid-column:auto}
+  [data-page^="about"] :is(.cv-skill-card,.honor-card,.about-cards .card):last-child{border-bottom:0}
+  .about-cards .card .ci{display:none}
+}
+.cv-entry-date{grid-row:1/span 4}
+@media (max-width:760px){.cv-entry-date{grid-row:auto}}
+@media (min-width:861px){.rec-row.tablet>a:first-child{overflow:hidden}.rec-row.tablet>a:first-child .scene{height:118%;object-position:center top}}
