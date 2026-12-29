@@ -24,3 +24,5 @@ server/data/players_state.json
 server/data/verified.json
 server/data/seo.json
 server/data/ip-key
+server/data/hunt.json
+server/data/hunt-key

@@ -120,12 +120,12 @@ Nothing is public until Visibility = Public and Status is not Draft. A legacy si
 * Logs rotate at 5 MB (`submissions.jsonl`, `audit.jsonl` → `.1`).
 * First deploy on an empty `TOR_DATA_DIR`: `TOR_DATA_DIR=/var/data node scripts/bootstrap-data.cjs` (see `deploy/DEPLOY.md` §7). Backups: `TOR_BACKUP_DIR`.
 
-## Home page scene
+## Home page: Case 001 and the hidden flags
 
-`temple.js` turns two of the site's paintings into a place you walk through, with WebGL2 and no library. Scrolling opens the sealed gate, enters the hall, shows the results one by one and ends at the three ways in.
-Visitors without WebGL2, on a slow software renderer, with reduced motion or with data saving get the gate as a still picture and a normal layout.
+The home page is an analyst console (`console.js`). Its tabs are Case 001, the published records (only when something is published), the visitor's own actions, and the record from the CV.
 
-- `assets/walk-gate.webp` and `walk-hall.webp` are enlarged versions of `vault-sealed.jpg` and `hero.jpg` (Real-ESRGAN). The `-depth.png` files hold each picture's depth (MiDaS): white is near.
-- A new picture needs its own depth file, and the door's corners are written in pixels in `temple.js`.
-- Headline, results and ways are ordinary HTML in `index-en.html` and `index-ar.html`.
-- Add `?temple=off` to see the still version, or `?temple=force` to run the scene on a software renderer.
+- `case-001.json` holds the invented logs of the case and is public. `server/case-001.json` holds the questions; each explanation is encrypted with its own answer, so reading the repository does not give the answers away. There is no plain copy of the answers here, so keep your own.
+- `server/hunt.js` checks answers and five hidden flags. The flags are made from a random key in `TOR_DATA_DIR/hunt-key`, or from `TOR_HUNT_KEY` if it is set, so they are never in the repository.
+- Progress is kept in `TOR_DATA_DIR/hunt.json`. On a host without a persistent disk both files are lost on every deploy: set `TOR_HUNT_KEY` to keep the flags the same, and use a disk to keep the names.
+- Attempts are logged with the others, under `case-001` and `hidden-flags`, and a player disabled in the admin panel leaves the board.
+- `theme.js` applies the visitor's light or dark choice before the page is drawn. Without a choice, the admin setting is used.

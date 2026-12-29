@@ -355,11 +355,6 @@ window.TOR = (function () {
     var card = el('article', 'tablet rec-row');
     card.setAttribute('data-avail', c.availability === 'open' ? 'open' : 'soon');
     var href = (lang === 'ar' ? 'challenge-ar.html' : 'challenge-en.html') + '?c=' + encodeURIComponent(c.id);
-    if (TOR.imgOk(c.image)) {
-      var a0 = el('a', 'scene-link'); a0.href = href; a0.tabIndex = -1; a0.setAttribute('aria-hidden', 'true');   // the title link below carries the name
-      var im = el('img', 'scene'); im.src = c.image; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async';
-      a0.appendChild(im); card.appendChild(a0);
-    }
     var body = el('div', 'body');
     var labels = el('div', 'labels');
     fillChips(labels, c.chips, !!c.sample);
@@ -479,8 +474,6 @@ window.TOR = (function () {
       document.title = (L(item.seo_title||{})||L(item.title)) + (lang === 'ar' ? ' · مينا مكس' : ' · Mina Max');
       var md=L(item.meta_description||{});if(md){var mdEl=document.querySelector('meta[name=description]')||document.createElement('meta');mdEl.name='description';mdEl.content=md;document.head.appendChild(mdEl)}
       var cur = document.getElementById('crumb-cur'); if (cur) cur.textContent = L(item.title);
-      var ban = document.querySelector('.pagehead .banner');
-      if (ban && TOR.imgOk(item.image)) TOR.setImgSrc(ban, item.image);
       var artChips = (item.chips || []).slice();
       if (item.writeup_type === 'walkthrough') {
         artChips.unshift({ ar: 'حل تحدٍّ', en: 'Challenge Writeup', gold: true });
@@ -520,8 +513,6 @@ window.TOR = (function () {
     } else {
       document.title = L(ch.title) + (lang === 'ar' ? ' · مينا مكس' : ' · Mina Max');
       var cur2 = document.getElementById('crumb-cur'); if (cur2) cur2.textContent = L(ch.title);
-      var ban2 = document.querySelector('.pagehead .banner');
-      if (ban2 && TOR.imgOk(ch.image)) TOR.setImgSrc(ban2, ch.image);
       fillChips(document.getElementById('item-labels'), ch.chips, !!ch.sample, ch.attack);
       var h1b = document.getElementById('item-title'); if (h1b) h1b.textContent = L(ch.title);
       var meta2 = document.getElementById('item-meta');
@@ -857,59 +848,6 @@ window.TOR = (function () {
             }
           });
         });
-    }
-  }
-
-  // ---------- index ----------
-  if (page === 'index-ar' || page === 'index-en') {
-    var fc = TOR.visible('challenges').find(function(c){return c.featured}) || TOR.visible('challenges')[0];
-    var tab = document.getElementById('feat-challenge');
-    var secCh = document.getElementById('challenges'); if (secCh) secCh.hidden = !fc;
-    if (tab) {
-      if (!fc) { tab.style.display = 'none'; }
-      else {
-        var im = tab.querySelector('img.scene');
-        if (im && TOR.imgOk(fc.image)) TOR.setImgSrc(im, fc.image);
-        var a0 = tab.querySelector('a.scene-link');
-        if (a0) a0.href = (lang === 'ar' ? 'challenge-ar.html' : 'challenge-en.html') + '?c=' + encodeURIComponent(fc.id);
-        fillChips(tab.querySelector('.labels'), fc.chips, !!fc.sample, fc.attack);
-        var th = tab.querySelector('[data-slot="title"]'); if (th) th.textContent = L(fc.title);
-        var tm = tab.querySelector('[data-slot="meta"]');
-        if (tm) tm.textContent = metaJoin([L(fc.difficulty), L(fc.est_time)], '');
-        if (tm && !tm.textContent && tm.parentNode) tm.parentNode.style.display = 'none';
-        var lb = tab.querySelector('.labels'); if (lb) lb.appendChild(solveBadge(fc.id, false));
-
-        var tabBody = tab.querySelector('.body');
-        if (tabBody && fc.availability === 'open') {
-          var fSolvers = tab.querySelector('.feat-solvers');
-          if (!fSolvers) {
-            fSolvers = el('div', 'rec-solvers feat-solvers');
-            tabBody.appendChild(fSolvers);
-          }
-          fSolvers.setAttribute('data-solvers-challenge', fc.id);
-          fSolvers.setAttribute('data-solvers-avail', fc.availability);
-          fetch(TOR.apiBase() + '/api/solvers?challenge=' + encodeURIComponent(fc.id))
-            .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (d) { renderChallengeCardSolvers(fSolvers, d && d.solvers || [], fc.id); })
-            .catch(function () {});
-        }
-      }
-    }
-    var secInvWrap = document.getElementById('investigations');
-    var boxInv = document.getElementById('feat-investigations');
-    if (boxInv && secInvWrap) {
-      var fi = TOR.visible('investigations').slice(0, 2);
-      if (fi.length) {
-        secInvWrap.hidden = false;
-        fi.forEach(function (it) { boxInv.appendChild(invCard(it)); });
-      }
-    }
-    var box3 = document.getElementById('feat-articles');
-    if (box3) {
-      var fa = TOR.visible('articles').slice(0, 2);
-      var secArt = document.getElementById('articles'); if (secArt) secArt.hidden = !fa.length;
-      if (!fa.length) box3.appendChild(el('p', 'notice', lang === 'ar' ? 'لا توجد كتابات بعد.' : 'No writeups yet.'));
-      fa.forEach(function (a) { box3.appendChild(articleCard(a)); });
     }
   }
 
@@ -1437,6 +1375,21 @@ window.TOR = (function () {
   }
 })();
 
+// ---------- light and dark ----------
+(function () {
+  var bar = document.querySelector('header.site .bar'), root = document.documentElement;
+  if (!bar) return;
+  var ar = root.lang === 'ar', b = document.createElement('button');
+  b.type = 'button'; b.className = 'theme-btn';
+  b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>';
+  function name() { var l = root.classList.contains('light-mode'); b.setAttribute('aria-label', l ? (ar ? 'الوضع الداكن' : 'Dark mode') : (ar ? 'الوضع الفاتح' : 'Light mode')); b.title = b.getAttribute('aria-label'); }
+  b.addEventListener('click', function () {
+    var l = root.classList.toggle('light-mode'); name();
+    try { localStorage.setItem('tor-theme', l ? 'light' : 'dark'); } catch (e) { /* storage blocked */ }
+  });
+  name(); bar.appendChild(b);
+})();
+
 // ---------- mobile hamburger navigation ----------
 (function () {
   var bar = document.querySelector('header.site .bar');
@@ -1479,9 +1432,11 @@ window.TOR = (function () {
 // Optional site appearance and identity settings. No settings means original design.
 (function(){
  if(typeof SITE_SETTINGS==='undefined')return;var s=SITE_SETTINGS,ar=(typeof SITE_CONFIG!=='undefined'&&SITE_CONFIG&&SITE_CONFIG.arabic===false)?false:/-ar$/.test(document.body.dataset.page||'');
- if(s.gold)document.documentElement.style.setProperty('--gold',s.gold);
+ // the two default golds are left to style.css, which has one for dark and one for light
+ if(s.gold&&!/^#(D7B776|FFCB66)$/i.test(s.gold))document.documentElement.style.setProperty('--gold',s.gold);
  if(s.font_ar)document.documentElement.style.setProperty('--body-ar',"'"+s.font_ar+"', sans-serif");
- if(s.mode==='light')document.documentElement.classList.add('light-mode');
+ var pickd='';try{pickd=localStorage.getItem('tor-theme')||''}catch(e){}
+ if(s.mode==='light'&&!pickd){document.documentElement.classList.add('light-mode');var tb=document.querySelector('.theme-btn');if(tb){var tn=ar?'الوضع الداكن':'Dark mode';tb.setAttribute('aria-label',tn);tb.title=tn}}
  var name=s[ar?'name_ar':'name_en'],desc=s[ar?'description_ar':'description_en'];
  if(name)document.querySelectorAll('.brand .name,.brand-name').forEach(e=>e.textContent=name);
  if(desc){var md=document.querySelector('meta[name=description]')||document.createElement('meta');md.name='description';md.content=desc;document.head.appendChild(md)}
@@ -1492,132 +1447,3 @@ window.TOR = (function () {
 })();
 
 if(document.body.dataset.adminPreview){var banner=document.createElement('div');banner.textContent=document.documentElement.lang==='ar'?'معاينة خاصة للأدمن للمحتوى المحفوظ، قد تشمل مسودات.':'Private admin preview of saved content, may include drafts.';banner.style.cssText='position:fixed;bottom:0;left:0;right:0;z-index:9999;text-align:center;background:#D7B776;color:#251F15;padding:10px;font:14px sans-serif';document.body.appendChild(banner)}
-
-// ===== Living paintings: the torches in the page pictures burn =====
-// Everything here is decoration. Without JS, WebGL or motion the page stays complete and still.
-(function () {
-  var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var saver = navigator.connection && navigator.connection.saveData;
-  var root = document.documentElement;
-  var running = [];
-  var pointer = { x: 0, y: 0, tx: 0, ty: 0 };
-  addEventListener('pointermove', function (e) {
-    pointer.tx = e.clientX / innerWidth * 2 - 1; pointer.ty = e.clientY / innerHeight * 2 - 1;
-  }, { passive: true });
-
-  function watch(node, item) {
-    item.on = false;
-    new IntersectionObserver(function (es) { item.on = es[es.length - 1].isIntersecting; if (item.on) kick(); }, { rootMargin: '60px' }).observe(node);
-    running.push(item);
-  }
-  var raf = 0;
-  function kick() { if (!raf && !document.hidden) raf = requestAnimationFrame(loop); }
-  function loop(t) {
-    raf = 0;
-    pointer.x += (pointer.tx - pointer.x) * .05; pointer.y += (pointer.ty - pointer.y) * .05;
-    var live = false;
-    running.forEach(function (r) { if (r.on) { live = true; r.draw(t / 1000); } });
-    if (live) kick();
-  }
-  document.addEventListener('visibilitychange', kick);
-
-  // --- Scenes: torches burn, code shimmers, dust drifts, the camera breathes ---
-  var VERT = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
-  var FRAG = [
-    'precision highp float;varying vec2 v;uniform sampler2D img,msk;uniform float t,wall;uniform vec2 m,vp,off,scl,px;',
-    'float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}',
-    'float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}',
-    'float dust(vec2 q,float s,float sp){q*=s;q+=vec2(t*sp*.6+sin(t*.2+q.y)*.2,t*sp);vec2 i=floor(q),f=fract(q)-.5;float r=h(i);vec2 o=vec2(r-.5,fract(r*17.)-.5)*.6;float d=length(f-o);return smoothstep(.05+.03*r,0.,d)*step(.62,r)*(.5+.5*sin(t*(.6+r)+r*40.));}',
-    'void main(){',
-    ' vec2 s=vec2(v.x,1.-v.y);vec2 uv=off+s*scl;',
-    ' float dp=clamp(length((uv-vp)*vec2(1.,.8))*1.5,0.,1.);',
-    ' uv=vp+(uv-vp)*(.972+.012*sin(t*.23)*(.4+dp));uv+=m*vec2(.010,.006)*(dp-.25);',
-    ' vec3 k=texture2D(msk,uv).rgb;',
-    ' vec2 fq=uv*vec2(95.,42.);float a=n(fq+vec2(0.,t*3.6)),b=n(fq*2.1+vec2(4.,t*6.2));',
-    ' vec2 w=uv+vec2((a-.5)*.011+(b-.5)*.005,(b-.35)*.016)*k.r;',
-    ' vec3 c=texture2D(img,w).rgb;',
-    ' vec2 cell=floor(uv*vec2(96.,46.));float beat=floor(t*2.2+h(cell)*7.);float r=h(cell+beat*.37);',
-    ' float wl=wall*(1.-step(.5,uv.x)*step(.58,uv.y));',
-    ' float teal=k.g*smoothstep(.02,.2,max(c.g,c.b)-c.r*.9);',
-    ' if(wl>.5&&r>.86){vec3 c2=texture2D(img,uv+vec2((r-.93)*.35,.0)).rgb;c=mix(c,max(c2,c*.35),k.g*step(c.r*1.15,c.g+.03));}',
-    ' float sweep=smoothstep(.10,0.,abs(fract(uv.y*.7+uv.x*.12-t*.09)-.5));',
-    ' c+=c*teal*(sweep*1.5+(r-.5)*.8*wl+.35*sin(t*1.3+uv.x*5.));',
-    ' float fs=.5*n(vec2(t*3.1,uv.x*4.))+.5*n(vec2(t*7.7,uv.x*4.+9.));',
-    ' c*=1.+k.b*(fs-.42)*1.0;c+=vec3(1.,.42,.10)*k.b*k.b*max(0.,fs-.3)*.085;',
-    ' c+=vec3(1.,.55,.16)*k.r*smoothstep(.45,.95,a)*.16;',
-    ' float haze=n(uv*3.+vec2(t*.05,t*.02))*n(uv*6.-vec2(t*.04,0.));c+=vec3(.30,.22,.13)*haze*.13*(1.-dp*.5);',
-    ' vec2 q=vec2(s.x*px.x/px.y,s.y);c+=vec3(1.,.78,.48)*(dust(q,6.,.05)*.34+dust(q+3.1,11.,.08)*.24+dust(q+7.7,19.,.11)*.16);',
-    ' gl_FragColor=vec4(c,1.);}'
-  ].join('\n');
-  // focus point of each picture; wall = has walls of code
-  var SCENES = { hero: [.465, .70, 1], archive: [.8, .4, 0], challenge: [.5, .45, 0], jars: [.5, .5, 0], scribe: [.5, .5, 0], 'vault-open': [.5, .5, 0], 'vault-sealed': [.5, .5, 0] };
-
-  function sceneName(im) { var m = /assets\/([a-z-]+?)(-768)?\.(jpg|webp)/.exec(im.currentSrc || im.src || ''); return m && SCENES[m[1]] ? m[1] : null; }
-  function shader(gl, type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
-
-  function bringAlive(im) {
-    var name = sceneName(im); if (!name || im.dataset.live) return;
-    im.dataset.live = '1';
-    var cv = document.createElement('canvas'); cv.className = 'live-scene'; cv.setAttribute('aria-hidden', 'true');
-    var gl = cv.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' });
-    if (!gl) return;
-    var pr = gl.createProgram();
-    gl.attachShader(pr, shader(gl, gl.VERTEX_SHADER, VERT)); gl.attachShader(pr, shader(gl, gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(pr);
-    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return;
-    gl.useProgram(pr);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, 'p');
-    var loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    var U = {}; ['img', 'msk', 't', 'wall', 'm', 'vp', 'off', 'scl', 'px'].forEach(function (k) { U[k] = gl.getUniformLocation(pr, k); });
-    function tex(unit, source) {
-      gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, source);
-      [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(function (w) { gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE); });
-      [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(function (f) { gl.texParameteri(gl.TEXTURE_2D, f, gl.LINEAR); });
-    }
-    var pic = new Image(), mask = new Image(), left = 2;
-    function ready() { if (--left) return; tex(0, pic); tex(1, mask); gl.uniform1i(U.img, 0); gl.uniform1i(U.msk, 1); start(); }
-    pic.onload = mask.onload = ready;
-    pic.src = im.currentSrc || im.src; mask.src = 'assets/' + name + '-live.webp' + (/\?.*$/.exec(pic.src) || [''])[0];
-
-    function start() {
-      var host = im.parentNode && im.parentNode.tagName === 'PICTURE' ? im.parentNode.parentNode : im.parentNode;
-      if (!host) return;
-      if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
-      var after = im.parentNode.tagName === 'PICTURE' ? im.parentNode : im;
-      host.insertBefore(cv, after.nextSibling);
-      var conf = SCENES[name], ratio = pic.naturalWidth / pic.naturalHeight;
-      function fit() {
-        var w = im.clientWidth, h = im.clientHeight; if (!w || !h) return;   // inside the frame
-        var cs = getComputedStyle(im), p = cs.objectPosition.split(' ').map(parseFloat);
-        cv.style.cssText = 'left:' + (im.offsetLeft + im.clientLeft) + 'px;top:' + (im.offsetTop + im.clientTop) + 'px;width:' + w + 'px;height:' + h + 'px';
-        var d = Math.min(devicePixelRatio || 1, 1.5, 1500 / w); cv.width = Math.round(w * d); cv.height = Math.round(h * d);
-        gl.viewport(0, 0, cv.width, cv.height);
-        var box = w / h, sx = 1, sy = 1; if (box > ratio) sy = ratio / box; else sx = box / ratio;
-        gl.uniform2f(U.scl, sx, sy); gl.uniform2f(U.off, (1 - sx) * (isNaN(p[0]) ? .5 : p[0] / 100), (1 - sy) * (isNaN(p[1]) ? .5 : p[1] / 100));
-        gl.uniform2f(U.px, cv.width, cv.height); gl.uniform2f(U.vp, conf[0], conf[1]); gl.uniform1f(U.wall, conf[2]);
-        kick();
-      }
-      fit(); new ResizeObserver(fit).observe(im);
-      // if the page swaps the picture (vault opening), retire this canvas and start again
-      new MutationObserver(function (_, ob) { ob.disconnect(); item.dead = true; item.on = false; running.splice(running.indexOf(item), 1); cv.remove(); delete im.dataset.live;
-        var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
-        if (im.complete) bringAlive(im); else im.addEventListener('load', function () { bringAlive(im); }, { once: true }); }).observe(im, { attributes: true, attributeFilter: ['src'] });
-      var last = 0, shown = false;
-      var item = { draw: function (t) {
-        if (t - last < 1 / 32) return; last = t;
-        gl.uniform1f(U.t, t % 600); gl.uniform2f(U.m, pointer.x, pointer.y); gl.drawArrays(gl.TRIANGLES, 0, 3);
-        if (!shown) { shown = true; cv.classList.add('on'); }
-      } };
-      cv.addEventListener('webglcontextlost', function () { item.on = false; cv.remove(); });
-      watch(cv, item);
-    }
-  }
-
-  if (still || !window.IntersectionObserver || !window.ResizeObserver) return;
-  root.classList.add('motion');
-  if (!saver) document.querySelectorAll('.pagehead .banner,.scribe img,.about-hero img,.tablet .scene,#gate-img').forEach(function (im) {
-    if (im.complete && im.naturalWidth) bringAlive(im); else im.addEventListener('load', function () { bringAlive(im); }, { once: true });
-  });
-})();

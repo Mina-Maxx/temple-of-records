@@ -619,7 +619,7 @@ async function handle(req, res, url, ip) {
     out.arabic_enabled = b.arabic_enabled === true;
     out.mode = b.mode === 'light' ? 'light' : 'dark';
     if (b.gold && !/^#[A-Fa-f0-9]{6}$/.test(b.gold)) return json(res, 400, { error: 'invalid_gold_colour' });
-    out.gold = b.gold || '#D7B776';
+    out.gold = b.gold || '#FFCB66';
     out.font_ar = b.font_ar === 'Tajawal' ? 'Tajawal' : 'IBM Plex Sans Arabic';
     out.default_language = b.default_language === 'ar' ? 'ar' : 'en';
     if (!out.arabic_enabled) {

@@ -14,15 +14,15 @@
 <meta property="og:description" content="منصة وتحديات تحقيق جنائي رقمي واستجابة للحوادث السيبرانية. كل أثر رقمي يُوثَّق."/>
 <meta property="og:type" content="website"/>
 <meta property="og:url" content="https://mina-max.website/"/>
-<meta property="og:image" content="https://mina-max.website/assets/hero.jpg"/>
+<meta property="og:image" content="https://mina-max.website/assets/share.png"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="مينا مكس · معبد السجلات (DFIR &amp; CTF Platform)"/>
 <meta name="twitter:description" content="منصة وتحديات تحقيق جنائي رقمي واستجابة للحوادث السيبرانية. كل أثر رقمي يُوثَّق."/>
-<meta name="twitter:image" content="https://mina-max.website/assets/hero.jpg"/>
-<link rel="preload" href="assets/kufam.woff2" as="font" type="font/woff2" crossorigin/>
+<meta name="twitter:image" content="https://mina-max.website/assets/share.png"/>
 <link href="style.css" rel="stylesheet"/>
+<script src="theme.js"></script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#0C0A09"/>
+<meta name="theme-color" content="#0D171B"/>
 <link rel="apple-touch-icon" href="assets/favicon.svg"/>
 </head>
 <body class="ar" data-page="index-ar">
@@ -33,7 +33,7 @@
 <svg class="brand-eye" viewBox="0 0 48 34" width="42" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M3 8C13 1 30 1 45 9M3 16c9-8 24-9 38 1-12 6-28 7-38-1ZM19 21v11M26 21c3 7 8 11 13 9 4-2 2-7-1-5"/><circle cx="21.500" cy="15" r="4.600" fill="currentColor" stroke="none"/></svg>
 <span>
 <span class="name">مينا مكس</span>
-<span class="tag">التحقيق الجنائي الرقمي · سجلات ميدانية</span>
+<span class="tag">التحقيق الجنائي الرقمي، والاستجابة للحوادث</span>
 </span>
 </a>
 <nav aria-label="التنقل الرئيسي" class="main">
@@ -48,108 +48,41 @@
 </div>
 </header>
 <main id="main-content">
-<div class="journey">
-<div class="walk">
-<div class="temple" aria-hidden="true">
-<img class="temple-still" src="assets/walk-gate.webp" alt="" width="2752" height="1536" fetchpriority="high" decoding="async"/>
-</div>
 <section class="hero" id="top" aria-label="المقدمة">
 <div class="hero-copy">
-<p class="hero-name" data-ckey="hero-kicker">معبد السجلات · مينا مكس</p>
-<h1 data-ckey="hero-title" data-multiline="br">كل أثر رقمي<br/>يُوثَّق.</h1>
-<p class="hero-role">محلل SOC L1، التحقيق الجنائي الرقمي والاستجابة للحوادث</p>
+<h1 data-ckey="hero-title">كل أثر رقمي يُوثَّق.</h1>
 <p class="sub when-published" data-ckey="hero-sub">التحقيق الجنائي الرقمي والاستجابة للحوادث · تحديات وتحقيقات ومعرفة على الطريق</p>
-<p class="sub when-empty">فائز بمسابقة CTF في التحقيق الجنائي وطالب هندسة بتروكيماويات، ووجهتي أمن OT/ICS.</p>
-<div class="hero-cta-row"><a class="cta when-published" data-archive data-ckey="hero-cta" href="challenges-ar.html">ادخل سجلّ التحديات</a><a class="cta when-empty" href="about-ar.html">شاهد أعمالي</a><a class="cv-btn ghost" href="assets/Mina-Maximous-CV.pdf" download="Mina-Maximous-CV.pdf">تحميل السيرة الذاتية</a></div>
+<p class="sub when-empty">محلل SOC. المركز الأول فرديًا في DPhish CTF 2026 للتحقيق الجنائي. أعلى 1% على TryHackMe وCyberDefenders. بالأسفل قضية مفتوحة: حلّها.</p>
+</div>
+<div class="hero-cta-row"><a class="cta when-published" data-archive data-ckey="hero-cta" href="challenges-ar.html">ادخل سجلّ التحديات</a><a class="cv-btn ghost" href="assets/Mina-Maximous-CV.pdf" download="Mina-Maximous-CV.pdf">تحميل السيرة الذاتية</a></div>
+</section>
+<section class="console" id="console" aria-label="شاشة المحلل">
+<div class="tabs" id="tabs" role="tablist" aria-label="المصدر"></div>
+<div class="query">
+<form class="qbar" id="bar" role="search"><input id="q" type="text" aria-label="فلتر الأحداث" aria-describedby="msg" autocomplete="off" autocapitalize="off" spellcheck="false"/><button type="button" id="clear">مسح</button></form>
+<div class="under"><span id="msg" role="status"></span><span class="try" id="try"></span></div>
+</div>
+<div class="panes" id="panes" role="tabpanel">
+<aside class="fieldbox" aria-label="الحقول"><h2>الحقول</h2><ul class="fields" id="fields"></ul></aside>
+<div class="mid">
+<div class="time"><canvas id="lanes" role="img" aria-label="خط زمني للأحداث الموجودة في القائمة بالأسفل"></canvas><div class="tip" id="tip" hidden></div><div class="legend" id="legend"></div></div>
+<div class="list" id="list"></div>
+<div class="inspect"><div class="tree" id="tree"></div><div class="hexbox" aria-hidden="true"><div class="hex" id="hex"></div></div></div>
+</div>
+<div class="rail" id="rail"></div>
+</div>
+<noscript><p class="none">الشاشة تحتاج JavaScript. <a href="about-ar.html">صفحة نبذة عنّي</a> تعمل بدونه.</p></noscript>
+</section>
+<section class="boards" aria-label="من حلّوا">
+<div><h2>أغلقوا القضية 001</h2><div id="board-solved"></div></div>
+<div><h2>وجدوا الفلاجات المخفية</h2><div id="board-hunters"></div></div>
+<div><h2>خمس فلاجات مخفية في الموقع</h2>
+<p>في الأماكن التي يفحصها المحلل أولًا. لا تحتاج أي أدوات فحص.</p>
+<form class="inline" id="flag-try"><label class="sr-only" for="flag-try-input">الفلاج</label><input id="flag-try-input" dir="ltr" maxlength="200" placeholder="TOR{…}" autocomplete="off" autocapitalize="off" spellcheck="false"/><button class="btn" type="submit">تحقق من الفلاج</button><p class="res" id="flag-try-msg" role="status"></p></form>
+<div id="board-you"></div>
 </div>
 </section>
-<ul class="results" aria-label="النتائج">
-<li><strong>المركز الأول، فردي</strong><span>DPhish CTF 2026، التحقيق الجنائي</span></li>
-<li><strong>أعلى 1%</strong><span>TryHackMe و CyberDefenders</span></li>
-<li><strong>الثالث على مصر</strong><span>LetsDefend</span></li>
-<li><strong>الرابع على مصر</strong><span>Digitopia، بمشروع EyeGuard</span></li>
-</ul>
-</div>
-<section class="paths" aria-labelledby="paths-title">
-<div class="paths-in">
-<h2 id="paths-title">اختر طريقك</h2>
-<div class="path-grid">
-<a class="path" href="about-ar.html">
-<img src="assets/way-records.webp" alt="" width="900" height="1200" loading="lazy" decoding="async"/>
-<div class="way-text">
-<h3>تبحث عن محلل SOC أو DFIR</h3>
-<p>الخبرة والمشاريع والنتائج والشهادات في صفحة واحدة، مع سيرة ذاتية للتحميل.</p>
-<span class="go">شاهد السيرة الذاتية</span>
-</div>
-</a>
-<a class="path" href="about-ar.html#ot-ics">
-<img src="assets/way-industry.webp" alt="" width="900" height="1200" loading="lazy" decoding="async"/>
-<div class="way-text">
-<h3>البترول والغاز و OT/ICS</h3>
-<p>خلفية في هندسة البتروكيماويات، وتدريب ميداني في خالدة، ومهارات أمنية موجهة للمواقع الصناعية.</p>
-<span class="go">شاهد اتجاه OT/ICS</span>
-</div>
-</a>
-<a class="path when-published" data-archive href="challenges-ar.html">
-<img src="assets/way-contest.webp" alt="" width="900" height="1200" loading="lazy" decoding="async"/>
-<div class="way-text">
-<h3>لاعبو CTF و DFIR</h3>
-<p>تحديات جنائية أصلية وتحقيقات وشروحات، تُجمع هنا عند نشرها.</p>
-<span class="go">افتح السجل</span>
-</div>
-</a>
-<a class="path when-empty" href="about-ar.html#achievements">
-<img src="assets/way-contest.webp" alt="" width="900" height="1200" loading="lazy" decoding="async"/>
-<div class="way-text">
-<h3>مجتمع CTF و DFIR</h3>
-<p>المركز الأول فرديًا في DPhish CTF 2026، وأعلى 1% على TryHackMe و CyberDefenders.</p>
-<span class="go">شاهد النتائج</span>
-</div>
-</a>
-</div>
-</div>
-</section>
-</div>
-<div class="container">
-<section class="register" id="challenges" hidden="">
-<div class="reg-head">
-<h2>داخل حجرة الأدلة</h2>
-</div>
-<article class="tablet" id="feat-challenge">
-<a class="scene-link" href="challenge-ar.html"><img alt="متسلل مقنّع يتحرك بين مسلات الخوادم، منحوت كجدارية معبد" class="scene" src="assets/challenge.jpg" loading="lazy" decoding="async"/></a>
-<div class="body">
-<div class="labels"></div>
-<h3 data-slot="title"></h3>
-<div class="meta">
-<svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" viewbox="0 0 24 24">
-<path d="M12 3v18M5 7l7-4 7 4M5 7v6a3.5 3.5 0 0 0 7 0M19 7v6a3.5 3.5 0 0 1-7 0M8 21h8"></path>
-</svg>
-<span data-slot="meta"></span>
-</div>
-</div>
-</article>
-</section>
-<section class="register" id="investigations" hidden="">
-<div class="reg-head">
-<h2>ملفات التحقيق وهندسة الكشف</h2>
-</div>
-<div class="scrolls" id="feat-investigations"></div>
-</section>
-<section class="register" id="articles" hidden="">
-<div class="reg-head">
-<h2>الشروحات وحلول التحديات</h2>
-</div>
-<div class="scrolls" id="feat-articles"></div>
-</section>
-<section class="scribe" id="scribe">
-<a href="about-ar.html"><img alt="كاتب يفحص أدلة متوهجة على لوح، منحوت بالحجر والذهب" src="assets/scribe.jpg" loading="lazy" decoding="async"/></a>
-<div>
-<h2>كاتب هذا السجل</h2>
-<p data-ckey-from="about-intro">محلل مركز عمليات أمنية (SOC Analyst L1) ومتخصص في التحقيق الجنائي الرقمي والاستجابة للحوادث (DFIR). خبرتي الميدانية بنيتها من تدريبات مكثفة في DEPI ومشاريع التحقيق العملي والمسابقات التنافسية. متمرس في منصات الـ SIEM (QRadar و Splunk و ELK)، وتتبع التهديدات، وتحليل البرمجيات الخبيثة، وبناء قواعد الكشف على إطار MITRE ATT&amp;CK. بطل مسابقة DPhish CTF 2026 في الجنائي الرقمي (Solo)، وتوب 1% عالمياً في TryHackMe و CyberDefenders، وتالت مصر على LetsDefend.</p>
-<a class="more" href="about-ar.html">التفاصيل والسيرة الذاتية</a>
-</div>
-</section>
-</div>
+<div id="toasts" role="alert"></div>
 </main>
 <footer class="site">
 <div class="container">
@@ -166,5 +99,5 @@
 </footer>
 <script src="content.js"></script>
 <script src="script.js"></script>
-<script src="temple.js"></script></body>
+<script src="console.js"></script></body>
 </html>

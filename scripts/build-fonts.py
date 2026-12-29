@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
 """Cuts the site's typefaces down to what the pages use and writes them to assets/.
 
-  hepta-slab.woff2       headings, Latin            variable weight 500-900
-  kufam.woff2            headings, Arabic           variable weight 500-900
   plex-sans-400/600      body text, Latin
   plex-arabic-400/600    body text, Arabic
   plex-mono-400          code, hashes, hex
 
 Usage:  pip install fonttools brotli
         python scripts/build-fonts.py DIR     (DIR holds the unpacked @fontsource packages, see fetch-fonts.md)
-All five families are licensed under the SIL Open Font License 1.1; the copyright and licence records stay in the files.
+All three families are licensed under the SIL Open Font License 1.1; the copyright and licence records stay in the files.
 """
 import io
 import sys
@@ -25,8 +23,6 @@ LATIN = [*range(0x20, 0x7F), *range(0xA0, 0x100), 0x131, 0x152, 0x153, 0x2013, 0
 ARABIC = [0x20, 0x2E, 0x3A, 0xAB, 0xBB, 0x60C, 0x61B, 0x61F, *range(0x621, 0x656), *range(0x660, 0x66E), 0x670, 0x671, 0x67E, 0x686, 0x698,
           0x6A4, 0x6AF, 0x6CC, 0x6D4, *range(0x6F0, 0x6FA), 0x200C, 0x200D, 0x200E, 0x200F]
 JOBS = [
-    ("hepta-slab-latin-wght-normal", "hepta-slab", LATIN, (500, 900)),
-    ("kufam-arabic-wght-normal", "kufam", ARABIC, (500, 900)),
     ("ibm-plex-sans-latin-400-normal", "plex-sans-400", LATIN, None),
     ("ibm-plex-sans-latin-600-normal", "plex-sans-600", LATIN, None),
     ("ibm-plex-sans-arabic-arabic-400-normal", "plex-arabic-400", ARABIC, None),

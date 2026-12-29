@@ -119,7 +119,7 @@ function injectDetailMeta(html, pathname, url, root, dataDir, arabicEnabled = tr
     const urlAr = baseUrl + '/' + pageType + '-ar.html?id=' + encodeURIComponent(slugAr);
     const urlEn = baseUrl + '/' + pageType + '-en.html?id=' + encodeURIComponent(slugEn);
     const curUrl = lang === 'ar' ? urlAr : urlEn;
-    const imgPath = publicImgOk(item.image) ? item.image : 'assets/hero.jpg';
+    const imgPath = publicImgOk(item.image) ? item.image : 'assets/share.png';
     const imgUrl = baseUrl + '/' + imgPath;
     const ogType = pageType === 'article' ? 'article' : 'website';
 

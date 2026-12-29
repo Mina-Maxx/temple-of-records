@@ -186,6 +186,16 @@ function readJsonBody(req, res, limit, onJson) {
   });
 }
 
+const hunt = require('./hunt')({
+  dataDir: DATA_DIR, playerNames: loadPlayerNames, displayName: playerDisplayName, saveName: savePlayerName, arabicOn: () => admin.isArabicEnabled(),
+  disabledIds: () => { const st = readJsonCached(PLAYERS_STATE_FILE, {}); return Array.isArray(st.disabled) ? st.disabled : []; },
+  // written to the same log as challenge attempts, so these players can be reviewed and hidden from the admin panel
+  log: (identity, challenge, result, name) => {
+    const row = { id: crypto.randomBytes(8).toString('hex'), ts: new Date().toISOString(), identity, name: name || playerDisplayName(loadPlayerNames()[identity]), challenge, result, flag_masked: '', ip_hash: '' };
+    try { appendLogRotating(path.join(DATA_DIR, 'submissions.jsonl'), JSON.stringify(row) + '\n'); } catch (e) { console.error('submissions log failed:', e.message); }
+  }
+});
+
 function handleApi(req, res, url, ip) {
   if (req.method === 'OPTIONS') {
     res.writeHead(204, DEV_CORS ? {
@@ -377,6 +387,25 @@ function handleApi(req, res, url, ip) {
     return;
   }
 
+  if (url.pathname === '/api/hunt' && req.method === 'GET') {
+    return json(res, 200, hunt.state(ID_RE.test(getRequestIdentity(req, url)) ? getRequestIdentity(req, url) : ''), true);
+  }
+  if (['/api/hunt', '/api/case', '/api/hunt/name'].includes(url.pathname) && req.method === 'POST') {
+    if (!rateOk('ip:' + ip, RATE_PER_IP)) return json(res, 429, { error: 'rate_limited' }, true);
+    readJsonBody(req, res, MAX_BODY, (data) => {
+      if (!data || typeof data !== 'object') return json(res, 400, { error: 'bad_json' }, true);
+      const identity = String(data.identity || '');
+      if (!ID_RE.test(identity)) return json(res, 400, { error: 'bad_identity' }, true);
+      if (isDisabled(identity)) return json(res, 403, { error: 'player_disabled' }, true);
+      const what = url.pathname === '/api/case' ? 'case:' + data.question : url.pathname;
+      if (!rateOk(what + ':' + identity, 10) || !rateOk(what + ':ip:' + ip, RATE_PER_IP_CHALLENGE)) return json(res, 429, { error: 'rate_limited' }, true);
+      const [code, body] = url.pathname === '/api/case' ? hunt.submitAnswer(identity, data.question, data.answer)
+        : url.pathname === '/api/hunt' ? hunt.submitFlag(identity, data.flag) : hunt.claim(identity, cleanName(data.name));
+      return json(res, code, body, true);
+    });
+    return;
+  }
+
   return json(res, 404, { error: 'not_found' }, true);
 }
 
@@ -489,7 +518,7 @@ function serveStatic(req, res, url) {
     return res.end();
   }
   // Explicit static surface: no server files, backups, dotfiles or test fixtures.
-  const allowed = /^\/(?!admin\.html$)[a-z0-9][a-z0-9-]*\.html$/.test(p) || ['/', '/script.js', '/temple.js', '/style.css'].includes(p) || /^\/admin\/[a-z][a-z0-9-]*\.(html|js|css)$/.test(p) || /^\/assets\/[a-zA-Z0-9][a-zA-Z0-9._-]*\.(jpg|jpeg|png|gif|webp|svg|woff2?|pdf)$/.test(p);
+  const allowed = /^\/(?!admin\.html$)[a-z0-9][a-z0-9-]*\.html$/.test(p) || ['/', '/script.js', '/console.js', '/theme.js', '/case-001.json', '/style.css'].includes(p) || /^\/admin\/[a-z][a-z0-9-]*\.(html|js|css)$/.test(p) || /^\/assets\/[a-zA-Z0-9][a-zA-Z0-9._-]*\.(jpg|jpeg|png|gif|webp|svg|woff2?|pdf)$/.test(p);
   if (!allowed) {
     if (req.headers.accept && req.headers.accept.includes('text/html')) {
       return sendResponse(req, res, {
@@ -501,6 +530,10 @@ function serveStatic(req, res, url) {
       });
     }
     res.writeHead(404); return res.end('not found');
+  }
+  if (p === '/assets/scribe.jpg' && !fs.existsSync(path.join(MEDIA_DIR, 'scribe.jpg'))) {
+    const buf = hunt.picture(path.join(ROOT, 'assets/scribe.jpg'));
+    return sendResponse(req, res, { buf, contentType: 'image/jpeg', cacheControl: 'public, max-age=3600, stale-while-revalidate=604800', etag: bodyEtag(buf), isText: false });
   }
   // admin HTML pages (except login) require a session; assets stay public
   if (/^\/admin\/(?!login\.html$|recovery\.html$).+\.html$/.test(p)) {
@@ -575,7 +608,7 @@ function serveStatic(req, res, url) {
       const resMeta = /^\/(article|challenge|investigation)-(ar|en)\.html$/.test(p)
         ? seo.injectDetailMeta(rawHtml, p, url, ROOT, DATA_DIR, arabicEnabled)
         : { status: 200, html: seo.injectStaticMeta(rawHtml, DATA_DIR, arabicEnabled, p) };
-      const buf = Buffer.from(isAdminRoute ? resMeta.html : stampVersions(resMeta.html), 'utf8');
+      const buf = Buffer.from(isAdminRoute ? resMeta.html : stampVersions(/^\/index-(en|ar)\.html$/.test(p) ? hunt.source(resMeta.html) : resMeta.html), 'utf8');
       const etag = (isAdminRoute || resMeta.status !== 200) ? null : bodyEtag(Buffer.concat([buf, Buffer.from(':ar=' + (arabicEnabled ? '1' : '0'))]));
       return sendResponse(req, res, {
         buf,
@@ -622,7 +655,7 @@ function serveStatic(req, res, url) {
 
 /* Every page names its styles, scripts and pictures with the version of the files on disk, so a browser or a proxy
    can never pair a new page with an old file. */
-const VERSIONED = ['style.css', 'script.js', 'temple.js'];
+const VERSIONED = ['style.css', 'script.js', 'console.js', 'theme.js'];
 let version = { at: 0, value: '' };
 function fileVersion() {
   if (Date.now() - version.at < 3000) return version.value;
@@ -635,7 +668,7 @@ function fileVersion() {
 }
 function stampVersions(html) {
   const v = fileVersion();
-  return html.replace(/\b(src|href)="(style\.css|script\.js|temple\.js|assets\/[\w-]+\.(?:jpg|webp|png))"/g, (_, a, f) => a + '="' + f + '?v=' + v + '"');
+  return html.replace(/\b(src|href)="(style\.css|script\.js|console\.js|theme\.js|assets\/[\w-]+\.(?:jpg|webp|png))"/g, (_, a, f) => a + '="' + f + '?v=' + v + '"');
 }
 
 function handleRequest(req, res) {
@@ -646,10 +679,11 @@ function handleRequest(req, res) {
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   const isAdminReq = url.pathname === '/admin' || url.pathname.startsWith('/admin/');
+  if (!isAdminReq && !url.pathname.startsWith('/api/')) res.setHeader('X-Evidence', hunt.header);
   const scriptSrc = isAdminReq ? "script-src 'self' 'unsafe-inline'" : "script-src 'self'";
   res.setHeader(
     'Content-Security-Policy',
-    `default-src 'self'; ${scriptSrc}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`
+    `default-src 'self'; ${scriptSrc}; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`
   );
   if (HTTPS_MODE) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
   const ip = clientIp(req);
@@ -667,7 +701,11 @@ function handleRequest(req, res) {
   }
   if (url.pathname === '/robots.txt') {
     res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
-    return res.end(seo.renderRobots(DATA_DIR));
+    return res.end(hunt.robots(seo.renderRobots(DATA_DIR)));
+  }
+  if (url.pathname === hunt.LOCKER || url.pathname === hunt.LOCKER.slice(0, -1)) {
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+    return res.end(hunt.locker());
   }
   if (url.pathname === '/health' || url.pathname.startsWith('/api/')) return handleApi(req, res, url, ip);
   if (url.pathname.startsWith('/admin/api/')) {

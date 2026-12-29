@@ -5,10 +5,10 @@
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>Challenge · Mina Max</title>
 <meta name="description" content="Interactive DFIR challenge — inspect digital evidence, analyze logs, and submit the flag."/>
-<link rel="preload" href="assets/hepta-slab.woff2" as="font" type="font/woff2" crossorigin/>
 <link href="style.css" rel="stylesheet"/>
+<script src="theme.js"></script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#0C0A09"/>
+<meta name="theme-color" content="#0D171B"/>
 <link rel="apple-touch-icon" href="assets/favicon.svg"/>
 </head>
 <body class="en" data-page="challenge-en">
@@ -17,7 +17,7 @@
 <div class="container bar">
 <a aria-label="Mina Max, home" class="brand" href="index-en.html">
 <svg class="brand-eye" viewBox="0 0 48 34" width="42" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M3 8C13 1 30 1 45 9M3 16c9-8 24-9 38 1-12 6-28 7-38-1ZM19 21v11M26 21c3 7 8 11 13 9 4-2 2-7-1-5"/><circle cx="21.500" cy="15" r="4.600" fill="currentColor" stroke="none"/></svg>
-<span><span class="name">Mina Max</span><span class="tag">Digital forensics · Field records</span></span>
+<span><span class="name">Mina Max</span><span class="tag">Digital forensics and incident response</span></span>
 </a>
 <nav aria-label="Main" class="main">
 <a href="challenges-en.html">Challenges</a>
@@ -34,7 +34,6 @@
 <main class="container" id="main-content">
 <nav aria-label="Breadcrumb" class="crumb"><a href="index-en.html">Home</a> / <a href="challenges-en.html">Challenges</a> / <span id="crumb-cur">…</span></nav>
 <div class="pagehead detail">
-<img alt="A hooded intruder moving between server obelisks, carved as a temple relief" class="banner" src="assets/challenge.jpg" fetchpriority="high" decoding="async"/>
 <div class="labels" id="item-labels"></div>
 <h1 id="item-title">…</h1>
 <div class="meta-line" id="item-meta"></div>
@@ -84,12 +83,9 @@
 </section>
 
 <div class="gate" id="walkthrough-section">
-<div class="gate-visual">
-<img alt="A sealed vault door between two guardian statues" data-open="assets/vault-open.jpg" data-sealed="assets/vault-sealed.jpg" id="gate-img" src="assets/vault-sealed.jpg" loading="lazy" decoding="async"/>
 <div class="gate-center">
-<h2 data-open-text="The vault is open" data-sealed-text="The vault is sealed" id="gate-title">The vault is sealed</h2>
+<h2 data-open-text="The walkthrough is open" data-sealed-text="The walkthrough is sealed" id="gate-title">The walkthrough is sealed</h2>
 <button aria-controls="walkthrough" aria-expanded="false" class="seal-btn" data-close-text="Seal it again" data-open-text="Break the seal" id="seal-btn">Break the seal</button>
-</div>
 </div>
 <div class="walkthrough" hidden="" id="walkthrough">
 <div id="zone-solution"></div>

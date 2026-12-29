@@ -1,0 +1,35 @@
+{
+ "note": "Each entry is encrypted with a key made from its own right answer, so this file gives nothing away.",
+ "questions": [
+  {
+   "salt": "f64ccf686a6c16457ac4aaf68786972e",
+   "iv": "608f7a3363fbc6ac60a24a7c",
+   "tag": "64c1e585f76d04226b79430cdf24a815",
+   "data": "R4k0IO734Ryb7UpsVEvwjS3fAZ9nBveRjMWlCdf6B9sPUizAa0O8UFuAOPWPcsiFRGPXPvv9E4QgYX8OUM+k9eByAZSVZ41CGUTofCf+ZFxvT9+2S/x/EzN855wJOsO0ADVKBI1k0GRt+iNEpyg5Smox4zpIeHWpjs0+IVwzGTkudAflWwFdWM3h7/A1yCFi+KjtIvgKgpw9bvxopSKpWg=="
+  },
+  {
+   "salt": "e610492b39f36701fb1df2c3c064ff44",
+   "iv": "05d81e3da43604b67b1fc7fa",
+   "tag": "2053429a7ae27d90f832ac18ca74edb8",
+   "data": "R3XvJ9RmpvXnwuZQ4Jy7M3BnDQspf65Oi1ET1gnqpCRoV3xQ3iRBidEtG8jnRGKImCViJYgoAPn9zt3nHlVZRKprVOh30OKJbmprpBymUSx4Q6313UOeKk5uYwdYrqLy7AffVUkzA9mKEHEkpeAkydEGipAkekoToCGHI+prgVVIv/TZHMUQHK4YueuHiu0d2ATQqs3Kl5UJ9ekhGMWQ9/tj4RQtJhMuFe4RIkSaAfiueb0BbfJ/TYo="
+  },
+  {
+   "salt": "772227ec096d4983b42d648b0a165952",
+   "iv": "a0f5e7cd4b187923819d1ccb",
+   "tag": "148b5d6a79a1f9fde6b52d75bba33c81",
+   "data": "Juuo4cduNeSEdQSyIaQ6JYEVwOtz0vSgDRC4bYSJXYjjZpBl7nTlI5maPnk/r2JCWyj6oiwv0jFuZXqe4UuvQHEo42ps/tIc8HYbGiYcpNMsqmhKA4NGFtKabXFAxlXIYC+WvWcz9AN0n40B0kiN3WobLauRzdiquwpb/4hwRpwKknQupgHQpeCz2IZgxGCzUWTD0Ka3W/sKuYy0Wznu/rEpI6FWzVtZPPdoa3txXlK/vGNkhY5Ih+wJrhMA9IVyfPagJYXB"
+  },
+  {
+   "salt": "abaa55e37b19d1e66f4c21561a39c5ea",
+   "iv": "3003ef2bfd8ea2954edd47a2",
+   "tag": "d382a8aa2754b3bb6e413033a2e12160",
+   "data": "Fz9RMEvT6ycW7AWB5wnARkp240Xst/wYrAJ1QYrKXjLpFX8G8QFauLJyyeZmV8Z2cxTh4ekpu7noLpQzU59RVFphXBXly6juO4YpkLoymqEq5qHJ4JUqJu49F18+G0dtzWICvoceSqag6NJFt126+UXOX9rioRLpu6SuLjUvuM0Cle9cRYtsDJIMd9BT3vEAzoHwOh49se2CPY6cxirxpWpjYkyJBk1WiYLFppiAh+EwFKVxYHSdQoa7W4NBR5WvMcxTEsIiU/Jr1vr8Xk8+jSBBtRKJH56T7jHG4ern/gPm9hXaNfvHlAPhiRhJkpFR05La1QUzE5HhFs+Wx719mqGQuRljf+NFzQoIXaOOlAXs7XdBvf3U0NVoI1poFn93/27PaHCX0gz7VppJZaOSPldM9vJMgLHewE0Y9jph+Dan4hb354bNZomUjW3WEGl8vn3+aDFZi6p4xDpdr53+Zts="
+  },
+  {
+   "salt": "c48d0839424a5464800f51207d405159",
+   "iv": "b5c18c5ddb62b019935bf257",
+   "tag": "d56bc9c1a290d2d1261ca6f2fbad2e07",
+   "data": "yag8GyNVUpA7FeCDyutmjtctFi7YxvlUSMonKhOIqqPi2WlWTj/KEzKRYPHJJqwtgjcIB4wC9t2SM43/HuYHE6CvOOIUD98oN5fQCnneSOGtefylnodJ+6Q6cKlFdCFjvYKM9OOIZ/f5CSnXhniAD5G3o0+Wudzv77qCVmhtKvePjSyy9X/7YHwbuDB5iGBve4C+cUWzTVgSHCEI+KscmVdWIVesZRUxVnJ0NZDRj7TosR5BSHF78B2YJ7gnEFHSbKDs+524Xr4FjxUUl7BG01KWBaV0rNaOteUNlz4jeUzzbAFC"
+  }
+ ]
+}

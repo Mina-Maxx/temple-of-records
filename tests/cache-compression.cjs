@@ -26,11 +26,11 @@ function reqRaw(p, headers = {}) {
   try {
     for (let i = 0; i < 50; i++) { try { if ((await reqRaw('/health')).status === 200) break; } catch {} await new Promise(r => setTimeout(r, 100)); }
 
-    // 0. the home page's scene and what it loads
-    const home = (await reqRaw('/index-en.html')).buf.toString(), scene = await reqRaw('/temple.js');
-    check(scene.status === 200 && /javascript/.test(scene.headers['content-type']) && /src="temple\.js\?v=[0-9a-f]{10}"/.test(home), 'temple.js is served and used by the home page');
-    for (const f of ['walk-gate.webp', 'walk-hall.webp', 'walk-gate-depth.png', 'walk-hall-depth.png', 'way-records.webp', 'hepta-slab.woff2', 'plex-sans-400.woff2']) check((await reqRaw('/assets/' + f)).status === 200, 'asset served: ' + f);
-    check(/href="style\.css\?v=[0-9a-f]{10}"/.test(home) && !/(src|href)="(style\.css|script\.js|assets\/[\w-]+\.(jpg|webp|png))"/.test(home), 'page names its files with their version');
+    // 0. the home page's console and what it loads
+    const home = (await reqRaw('/index-en.html')).buf.toString(), con = await reqRaw('/console.js');
+    check(con.status === 200 && /javascript/.test(con.headers['content-type']) && /src="console\.js\?v=[0-9a-f]{10}"/.test(home), 'console.js is served and used by the home page');
+    for (const f of ['plex-sans-400.woff2', 'plex-sans-600.woff2', 'plex-mono-400.woff2', 'share.png']) check((await reqRaw('/assets/' + f)).status === 200, 'asset served: ' + f);
+    check(/href="style\.css\?v=[0-9a-f]{10}"/.test(home) && !/(src|href)="(style\.css|script\.js|console\.js|theme\.js|assets\/[\w-]+\.(jpg|webp|png))"/.test(home), 'page names its files with their version');
     check(!home.includes('fonts.googleapis.com'), 'home page loads no outside fonts');
 
     // 1. CSS ETag + 304 + compression

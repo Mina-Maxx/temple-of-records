@@ -4,8 +4,6 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>إدارة المعبد — الإعدادات</title>
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -18,7 +16,7 @@ A.boot().then(function(ok){
  A.shell('settings','<b>'+A.t('nSettings')+'</b>',function(c){
   var ar=A.lang()==='ar';
   A.api('/admin/api/content').then(function(j){
-   var fields=j.fixedFields||[],vals=j.fixed||{};
+   var fields=(j.fixedFields||[]).filter(function(f){return f.key!=='hero-kicker'}),vals=j.fixed||{};
    var groups={};fields.forEach(function(f){(groups[f.group]=groups[f.group]||[]).push(f)});
    var changed={};
    // field names arrive in Arabic from the server; these are their English names
@@ -83,7 +81,7 @@ A.boot().then(function(ok){
     document.getElementById('cfg-save').disabled=false;
     var o=r.settings||{};wasArabic=o.arabic_enabled===true;
     c.querySelectorAll('[data-cfg]').forEach(function(i){if(i.type==='checkbox'){i.checked=o[i.dataset.cfg]===true}else if(o[i.dataset.cfg]!=null)i.value=o[i.dataset.cfg]});
-    if(!o.gold)c.querySelector('[data-cfg=gold]').value='#D7B776';
+    if(!o.gold)c.querySelector('[data-cfg=gold]').value='#FFCB66';
     syncArabicUi();
    });
    document.getElementById('cfg-arabic-enabled').onchange=syncArabicUi;
