@@ -122,10 +122,10 @@ Nothing is public until Visibility = Public and Status is not Draft. A legacy si
 
 ## Home page scene
 
-`temple.js` draws the home page's temple with WebGL2 and no library. Scrolling opens the door, then passes the results and ends at three doorways, one for each card.
-Visitors without WebGL2, on a slow software renderer, with reduced motion or with data saving get a still picture and a normal layout instead.
+`temple.js` turns two of the site's paintings into a place you walk through, with WebGL2 and no library. Scrolling opens the sealed gate, enters the hall, shows the results one by one and ends at the three ways in.
+Visitors without WebGL2, on a slow software renderer, with reduced motion or with data saving get the gate as a still picture and a normal layout.
 
-- The headline cut into the door is the page's own `<h1>`, so editing it in the admin changes the carving.
-- The gold numerals come from `data-mark` on each `.results li` in `index-en.html` and `index-ar.html`.
-- The signs on the door are the first bytes of the CV file. `scripts/build-signs.py` holds the byte table.
+- `assets/walk-gate.webp` and `walk-hall.webp` are enlarged versions of `vault-sealed.jpg` and `hero.jpg` (Real-ESRGAN). The `-depth.png` files hold each picture's depth (MiDaS): white is near.
+- A new picture needs its own depth file, and the door's corners are written in pixels in `temple.js`.
+- Headline, results and ways are ordinary HTML in `index-en.html` and `index-ar.html`.
 - Add `?temple=off` to see the still version, or `?temple=force` to run the scene on a software renderer.

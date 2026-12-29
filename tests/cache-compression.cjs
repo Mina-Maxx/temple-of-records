@@ -29,7 +29,7 @@ function reqRaw(p, headers = {}) {
     // 0. the home page's scene and what it loads
     const home = (await reqRaw('/index-en.html')).buf.toString(), scene = await reqRaw('/temple.js');
     check(scene.status === 200 && /javascript/.test(scene.headers['content-type']) && home.includes('src="temple.js"'), 'temple.js is served and used by the home page');
-    for (const f of ['signs.webp', 'figures.webp', 'hepta-slab.woff2', 'plex-sans-400.woff2']) check((await reqRaw('/assets/' + f)).status === 200, 'asset served: ' + f);
+    for (const f of ['walk-gate.webp', 'walk-hall.webp', 'walk-gate-depth.png', 'walk-hall-depth.png', 'way-records.webp', 'hepta-slab.woff2', 'plex-sans-400.woff2']) check((await reqRaw('/assets/' + f)).status === 200, 'asset served: ' + f);
     check(!home.includes('fonts.googleapis.com'), 'home page loads no outside fonts');
 
     // 1. CSS ETag + 304 + compression
