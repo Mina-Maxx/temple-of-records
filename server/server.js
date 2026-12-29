@@ -457,7 +457,7 @@ function serveStatic(req, res, url) {
     const enFile = path.resolve(ROOT, '.' + enTarget);
     if (!enFile.startsWith(ROOT + path.sep) || !fs.existsSync(enFile)) {
       return sendResponse(req, res, {
-        buf: Buffer.from(seo.render404(ROOT, false), 'utf8'),
+        buf: Buffer.from(stampVersions(seo.render404(ROOT, false)), 'utf8'),
         status: 404,
         contentType: 'text/html; charset=utf-8',
         cacheControl: 'no-store',
@@ -472,7 +472,7 @@ function serveStatic(req, res, url) {
         const item = (pubCols[dm[1] + 's'] || []).find(x => x.id === idParam || (x.slug && (x.slug.ar === idParam || x.slug.en === idParam)));
         if (!item || (!(item.title && item.title.en) && !(item.slug && item.slug.en))) {
           return sendResponse(req, res, {
-            buf: Buffer.from(seo.render404(ROOT, false), 'utf8'),
+            buf: Buffer.from(stampVersions(seo.render404(ROOT, false)), 'utf8'),
             status: 404,
             contentType: 'text/html; charset=utf-8',
             cacheControl: 'no-store',
@@ -493,7 +493,7 @@ function serveStatic(req, res, url) {
   if (!allowed) {
     if (req.headers.accept && req.headers.accept.includes('text/html')) {
       return sendResponse(req, res, {
-        buf: Buffer.from(seo.render404(ROOT, arabicEnabled), 'utf8'),
+        buf: Buffer.from(stampVersions(seo.render404(ROOT, arabicEnabled)), 'utf8'),
         status: 404,
         contentType: 'text/html; charset=utf-8',
         cacheControl: 'no-store',
@@ -554,7 +554,7 @@ function serveStatic(req, res, url) {
     if (err || !st.isFile()) {
       if (req.headers.accept && req.headers.accept.includes('text/html')) {
         return sendResponse(req, res, {
-          buf: Buffer.from(seo.render404(ROOT, arabicEnabled), 'utf8'),
+          buf: Buffer.from(stampVersions(seo.render404(ROOT, arabicEnabled)), 'utf8'),
           status: 404,
           contentType: 'text/html; charset=utf-8',
           cacheControl: 'no-store',
@@ -575,7 +575,7 @@ function serveStatic(req, res, url) {
       const resMeta = /^\/(article|challenge|investigation)-(ar|en)\.html$/.test(p)
         ? seo.injectDetailMeta(rawHtml, p, url, ROOT, DATA_DIR, arabicEnabled)
         : { status: 200, html: seo.injectStaticMeta(rawHtml, DATA_DIR, arabicEnabled, p) };
-      const buf = Buffer.from(resMeta.html, 'utf8');
+      const buf = Buffer.from(isAdminRoute ? resMeta.html : stampVersions(resMeta.html), 'utf8');
       const etag = (isAdminRoute || resMeta.status !== 200) ? null : bodyEtag(Buffer.concat([buf, Buffer.from(':ar=' + (arabicEnabled ? '1' : '0'))]));
       return sendResponse(req, res, {
         buf,
@@ -618,6 +618,24 @@ function serveStatic(req, res, url) {
     if (req.method === 'HEAD') return res.end();
     fs.createReadStream(file).pipe(res);
   });
+}
+
+/* Every page names its styles, scripts and pictures with the version of the files on disk, so a browser or a proxy
+   can never pair a new page with an old file. */
+const VERSIONED = ['style.css', 'script.js', 'temple.js'];
+let version = { at: 0, value: '' };
+function fileVersion() {
+  if (Date.now() - version.at < 3000) return version.value;
+  const h = crypto.createHash('sha1'), assets = path.join(ROOT, 'assets');
+  for (const f of VERSIONED.map(n => path.join(ROOT, n)).concat(fs.readdirSync(assets).sort().map(n => path.join(assets, n)))) {
+    try { const st = fs.statSync(f); h.update(path.basename(f) + st.size + '-' + Math.floor(st.mtimeMs) + ';'); } catch (e) { /* removed meanwhile */ }
+  }
+  version = { at: Date.now(), value: h.digest('hex').slice(0, 10) };
+  return version.value;
+}
+function stampVersions(html) {
+  const v = fileVersion();
+  return html.replace(/\b(src|href)="(style\.css|script\.js|temple\.js|assets\/[\w-]+\.(?:jpg|webp|png))"/g, (_, a, f) => a + '="' + f + '?v=' + v + '"');
 }
 
 function handleRequest(req, res) {

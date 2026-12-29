@@ -1579,7 +1579,7 @@ if(document.body.dataset.adminPreview){var banner=document.createElement('div');
     var pic = new Image(), mask = new Image(), left = 2;
     function ready() { if (--left) return; tex(0, pic); tex(1, mask); gl.uniform1i(U.img, 0); gl.uniform1i(U.msk, 1); start(); }
     pic.onload = mask.onload = ready;
-    pic.src = im.currentSrc || im.src; mask.src = 'assets/' + name + '-live.webp';
+    pic.src = im.currentSrc || im.src; mask.src = 'assets/' + name + '-live.webp' + (/\?.*$/.exec(pic.src) || [''])[0];
 
     function start() {
       var host = im.parentNode && im.parentNode.tagName === 'PICTURE' ? im.parentNode.parentNode : im.parentNode;

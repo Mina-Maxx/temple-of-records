@@ -3,6 +3,7 @@
    near things more than far ones. WebGL2, no library. Without it the page keeps its still picture and plain layout. */
 (() => {
   'use strict';
+  const version = ((document.currentScript && document.currentScript.src) || '').split('?')[1] || '';
   const root = document.documentElement, $ = q => document.querySelector(q);
   const walk = $('.walk'), stage = $('.temple'), still = $('.temple-still'), copy = $('.hero-copy'), list = $('.results');
   const mode = /[?&]temple=(\w+)/.exec(location.search), force = mode && mode[1] === 'force';
@@ -63,7 +64,7 @@
     float at = side < 0. ? 1. - s.x : s.x; c *= 1. - abs(side) * (gate > .5 ? .93 * smoothstep(.36, .60, at) : .70 * smoothstep(.42, .80, at));
     c *= 1. - tall * (gate > .5 ? .86 * smoothstep(.62, .34, s.y) : .74 * smoothstep(.42, .20, s.y));
     vec2 v = s - .5; c *= 1. - dot(v, v) * .75;
-    c = mix(c, vec3(.0431, .0627, .149), fade); c += (h(gl_FragCoord.xy + fract(t) * 61.) - .5) * .012;
+    c = mix(c, vec3(.047, .039, .035), fade); c += (h(gl_FragCoord.xy + fract(t) * 61.) - .5) * .012;
     o = vec4(c, alpha);
   }`;
   const DUST_V = `#version 300 es
@@ -114,7 +115,7 @@
   });
 
   (async () => {
-    const [hallPic, gateD, hallD, gateM, hallM] = await Promise.all(['walk-hall.webp', 'walk-gate-depth.png', 'walk-hall-depth.png', 'vault-sealed-live.webp', 'hero-live.webp'].map(f => load('assets/' + f)).concat(still.decode().catch(() => {})));
+    const [hallPic, gateD, hallD, gateM, hallM] = await Promise.all(['walk-hall.webp', 'walk-gate-depth.png', 'walk-hall-depth.png', 'vault-sealed-live.webp', 'hero-live.webp'].map(f => load('assets/' + f + (version && '?' + version))).concat(still.decode().catch(() => {})));
     const scene = program(VERT, FRAG), dust = program(DUST_V, DUST_F);
     const gate = { mesh: relief(gateD, GATE), img: texture(still), msk: texture(gateM) }, hall = { mesh: relief(hallD, HALL), img: texture(hallPic), msk: texture(hallM) };
     const leaves = [-1, 1].map(s => ({ s, mesh: leaf(s) }));
