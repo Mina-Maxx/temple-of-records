@@ -119,3 +119,13 @@ Nothing is public until Visibility = Public and Status is not Draft. A legacy si
 * Disabled players are hidden from the public solver lists; names are sanitised (control/bidi/zero-width characters and URLs removed).
 * Logs rotate at 5 MB (`submissions.jsonl`, `audit.jsonl` → `.1`).
 * First deploy on an empty `TOR_DATA_DIR`: `TOR_DATA_DIR=/var/data node scripts/bootstrap-data.cjs` (see `deploy/DEPLOY.md` §7). Backups: `TOR_BACKUP_DIR`.
+
+## Home page scene
+
+`temple.js` draws the home page's temple with WebGL2 and no library. Scrolling opens the door, then passes the results and ends at three doorways, one for each card.
+Visitors without WebGL2, on a slow software renderer, with reduced motion or with data saving get a still picture and a normal layout instead.
+
+- The headline cut into the door is the page's own `<h1>`, so editing it in the admin changes the carving.
+- The gold numerals come from `data-mark` on each `.results li` in `index-en.html` and `index-ar.html`.
+- The signs on the door are the first bytes of the CV file. `scripts/build-signs.py` holds the byte table.
+- Add `?temple=off` to see the still version, or `?temple=force` to run the scene on a software renderer.

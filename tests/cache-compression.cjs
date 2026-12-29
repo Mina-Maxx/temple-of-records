@@ -26,6 +26,12 @@ function reqRaw(p, headers = {}) {
   try {
     for (let i = 0; i < 50; i++) { try { if ((await reqRaw('/health')).status === 200) break; } catch {} await new Promise(r => setTimeout(r, 100)); }
 
+    // 0. the home page's scene and what it loads
+    const home = (await reqRaw('/index-en.html')).buf.toString(), scene = await reqRaw('/temple.js');
+    check(scene.status === 200 && /javascript/.test(scene.headers['content-type']) && home.includes('src="temple.js"'), 'temple.js is served and used by the home page');
+    for (const f of ['signs.webp', 'figures.webp', 'hepta-slab.woff2', 'plex-sans-400.woff2']) check((await reqRaw('/assets/' + f)).status === 200, 'asset served: ' + f);
+    check(!home.includes('fonts.googleapis.com'), 'home page loads no outside fonts');
+
     // 1. CSS ETag + 304 + compression
     const css1 = await reqRaw('/style.css', { 'Accept-Encoding': 'gzip' });
     check(css1.status === 200 && css1.headers['cache-control'] === 'public, max-age=0, must-revalidate', 'CSS has must-revalidate');

@@ -19,12 +19,10 @@
 <meta name="twitter:title" content="Mina Max · The Temple of Records (DFIR &amp; CTF Platform)"/>
 <meta name="twitter:description" content="Original digital forensics challenges, incident response walkthroughs, and field records. Every digital trace, recorded."/>
 <meta name="twitter:image" content="https://mina-max.website/assets/hero.jpg"/>
-<link href="https://fonts.googleapis.com" rel="preconnect"/>
-<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet"/>
+<link rel="preload" href="assets/hepta-slab.woff2" as="font" type="font/woff2" crossorigin/>
 <link href="style.css" rel="stylesheet"/>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#14110c"/>
+<meta name="theme-color" content="#0B1026"/>
 <link rel="apple-touch-icon" href="assets/favicon.svg"/>
 </head>
 <body data-page="index-en">
@@ -32,9 +30,9 @@
 <header class="site">
 <div class="container bar">
 <a aria-label="Mina Max, home" class="brand" href="#top">
-<img class="brand-eye" src="assets/obj-eye-still.webp" alt="" width="42" height="42"/>
+<svg class="brand-eye" viewBox="0 0 48 34" width="42" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M3 8C13 1 30 1 45 9M3 16c9-8 24-9 38 1-12 6-28 7-38-1ZM19 21v11M26 21c3 7 8 11 13 9 4-2 2-7-1-5"/><circle cx="21.500" cy="15" r="4.600" fill="currentColor" stroke="none"/></svg>
 <span>
-<span class="name">MINA MAX</span>
+<span class="name">Mina Max</span>
 <span class="tag">Digital forensics · Field records</span>
 </span>
 </a>
@@ -50,58 +48,60 @@
 </nav>
 </div>
 </header>
+<main id="main-content">
+<div class="journey">
+<div class="temple" aria-hidden="true">
+<img class="temple-still" src="assets/hero.jpg" alt="" fetchpriority="high" decoding="async"/>
+</div>
 <section class="hero" id="top" aria-label="Introduction">
-<img alt="A torch-lit temple of records, its carved walls streaming with glowing hex code" class="bg" src="assets/hero.jpg" fetchpriority="high" decoding="async"/>
-<div class="scrim"></div>
-<div class="content">
-<div class="kicker" data-ckey="hero-kicker">Mina Max · The Temple of Records</div>
+<div class="hero-copy">
+<p class="hero-name" data-ckey="hero-kicker">Mina Max · The Temple of Records</p>
 <h1 data-ckey="hero-title" data-multiline="br">Every digital trace,<br/>recorded.</h1>
-<p class="hero-role">SOC Analyst L1 · Digital Forensics &amp; Incident Response</p>
+<p class="hero-role">SOC Analyst L1, digital forensics and incident response</p>
 <p class="sub when-published" data-ckey="hero-sub">Digital forensics &amp; incident response. Challenges, investigations, and lessons from the field.</p>
 <p class="sub when-empty">Forensics CTF winner and petrochemical engineering student, heading for OT/ICS security.</p>
 <div class="hero-cta-row"><a class="cta when-published" data-archive data-ckey="hero-cta" href="challenges-en.html">Enter the challenge archive</a><a class="cta when-empty" href="about-en.html">See my work</a><a class="cv-btn ghost" href="assets/Mina-Maximous-CV.pdf" download="Mina-Maximous-CV.pdf">Download CV</a></div>
+<p class="hero-note">The signs on this door are the first bytes of my CV, one sign per byte. Bring your light close to read the hex.</p>
 </div>
 </section>
-<main class="container" id="main-content">
-<ul class="proof" aria-label="Results">
-<li><span class="obj obj-coin" data-obj="coin1"><img src="assets/obj-coin1-still.webp" alt="" width="120" height="120" decoding="async"/></span><strong>1st place, solo</strong><span>DPhish CTF 2026, Forensics</span></li>
-<li><span class="obj obj-coin" data-obj="coin1p"><img src="assets/obj-coin1p-still.webp" alt="" width="120" height="120" decoding="async"/></span><strong>Top 1%</strong><span>TryHackMe and CyberDefenders</span></li>
-<li><span class="obj obj-coin" data-obj="coin3"><img src="assets/obj-coin3-still.webp" alt="" width="120" height="120" decoding="async"/></span><strong>3rd in Egypt</strong><span>LetsDefend</span></li>
-<li><span class="obj obj-coin" data-obj="coin4"><img src="assets/obj-coin4-still.webp" alt="" width="120" height="120" decoding="async"/></span><strong>4th in Egypt</strong><span>Digitopia, with EyeGuard</span></li>
+<ul class="results" aria-label="Results">
+<li data-mark="1st"><strong>1st place, solo</strong><span>DPhish CTF 2026, Forensics</span></li>
+<li data-mark="1%"><strong>Top 1%</strong><span>TryHackMe and CyberDefenders</span></li>
+<li data-mark="3rd"><strong>3rd in Egypt</strong><span>LetsDefend</span></li>
+<li data-mark="4th"><strong>4th in Egypt</strong><span>Digitopia, with EyeGuard</span></li>
 </ul>
 <section class="paths" aria-labelledby="paths-title">
+<div class="paths-in">
 <h2 id="paths-title">Choose your way in</h2>
 <div class="path-grid">
-<a class="path" href="about-en.html">
-<span class="obj" data-obj="scroll"><img src="assets/obj-scroll-still.webp" alt="" width="120" height="120" decoding="async"/></span>
+<a class="path" data-door="scrolls" href="about-en.html">
 <h3>Hiring for SOC or DFIR</h3>
 <p>Experience, projects, rankings and certifications on one page, with a CV to download.</p>
 <span class="go">See the CV</span>
 </a>
-<a class="path" href="about-en.html#ot-ics">
-<span class="obj" data-obj="derrick"><img src="assets/obj-derrick-still.webp" alt="" width="120" height="120" decoding="async"/></span>
+<a class="path" data-door="flare" href="about-en.html#ot-ics">
 <h3>Oil, gas and OT/ICS</h3>
 <p>A petrochemical engineering background, field time at Khalda, and security skills aimed at industrial sites.</p>
 <span class="go">See the OT/ICS direction</span>
 </a>
-<a class="path when-published" data-archive href="challenges-en.html">
-<span class="obj" data-obj="anubis"><img src="assets/obj-anubis-still.webp" alt="" width="120" height="120" decoding="async"/></span>
+<a class="path when-published" data-door="code" data-archive href="challenges-en.html">
 <h3>CTF and DFIR players</h3>
 <p>Original forensic challenges, investigations and writeups, collected here as they are published.</p>
 <span class="go">Open the archive</span>
 </a>
-<a class="path when-empty" href="about-en.html#achievements">
-<span class="obj" data-obj="anubis"><img src="assets/obj-anubis-still.webp" alt="" width="120" height="120" decoding="async"/></span>
+<a class="path when-empty" data-door="code" href="about-en.html#achievements">
 <h3>CTF and DFIR community</h3>
 <p>Solo first place at DPhish CTF 2026, and top 1% on TryHackMe and CyberDefenders.</p>
 <span class="go">See the rankings</span>
 </a>
 </div>
+</div>
 </section>
+</div>
+<div class="container">
 <section class="register" id="challenges" hidden="">
 <div class="reg-head">
-<div class="kicker">Challenges</div>
-<h2>INSIDE THE EVIDENCE CHAMBER</h2>
+<h2>Inside the evidence chamber</h2>
 </div>
 <article class="tablet" id="feat-challenge">
 <a class="scene-link" href="challenge-en.html"><img alt="A hooded intruder moving between server obelisks, carved as a temple relief" class="scene" src="assets/challenge.jpg" loading="lazy" decoding="async"/></a>
@@ -119,15 +119,13 @@
 </section>
 <section class="register" id="investigations" hidden="">
 <div class="reg-head">
-<div class="kicker">Investigations</div>
-<h2>CASE FILES &amp; DETECTION ENGINEERING</h2>
+<h2>Case files and detection engineering</h2>
 </div>
 <div class="scrolls" id="feat-investigations"></div>
 </section>
 <section class="register" id="articles" hidden="">
 <div class="reg-head">
-<div class="kicker">Writeups</div>
-<h2>EXPLANATIONS &amp; CHALLENGE WRITEUPS</h2>
+<h2>Explanations and challenge writeups</h2>
 </div>
 <div class="scrolls" id="feat-articles"></div>
 </section>
@@ -136,16 +134,14 @@
 <div>
 <h2>The scribe behind the records</h2>
 <p data-ckey-from="about-intro">SOC Analyst L1 specializing in Digital Forensics &amp; Incident Response (DFIR), with hands-on experience built through DEPI internships, DFIR projects, and competitive CTF play. Skilled in SIEM platforms (QRadar, Splunk, ELK), alert triage, threat hunting, malware analysis, and MITRE ATT&amp;CK-based detection. Solo 1st Place Winner in DPhish CTF 2026 (Forensics), Ranked 3rd in Egypt on LetsDefend, and Top 1% on TryHackMe and CyberDefenders.</p>
-<a class="more" href="about-en.html">About &amp; Full CV →</a>
+<a class="more" href="about-en.html">About and full CV</a>
 </div>
 </section>
+</div>
 </main>
 <footer class="site">
 <div class="container">
-<div class="mark">
-<img src="assets/obj-scarab-still.webp" alt="" width="46" height="46" loading="lazy"/>
-</div>
-<div class="motto">EVERY DIGITAL TRACE, RECORDED.</div>
+<div class="motto">Every digital trace, recorded.</div>
 <div class="who">Mina Max · Digital forensics &amp; incident response</div>
 <nav aria-label="Footer">
 <a href="challenges-en.html">Challenges</a>
@@ -157,5 +153,6 @@
 </div>
 </footer>
 <script src="content.js"></script>
-<script src="script.js"></script></body>
+<script src="script.js"></script>
+<script src="temple.js"></script></body>
 </html>

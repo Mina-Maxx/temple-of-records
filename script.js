@@ -403,7 +403,6 @@ window.TOR = (function () {
   function emptyState(title, text, art) {
     var ar = lang === 'ar';
     var d = el('div', 'empty-state');
-    if (art) { var ob = el('span', 'obj'); ob.setAttribute('data-obj', art); var oi = el('img'); oi.src = 'assets/obj-' + art + '-still.webp'; oi.alt = ''; ob.appendChild(oi); d.appendChild(ob); }
     d.appendChild(el('h2', '', title));
     d.appendChild(el('p', '', text));
     var row = el('div', 'empty-links');
@@ -448,7 +447,6 @@ window.TOR = (function () {
     box.parentNode.insertBefore(intro, box);
     box.parentNode.insertBefore(bar, box);
     var end = el('div', 'list-end');
-    end.innerHTML = '<span class="obj" data-obj="scarab"><img src="assets/obj-scarab-still.webp" alt="" width="120" height="120"></span>';
     end.appendChild(el('p', null, kind === 'challenges'
       ? (ar ? 'ستجد تحديات أخرى مكانها هنا.' : 'More challenges will find their place here.')
       : (ar ? 'الأرشيف ينتظر السجل التالي.' : 'The archive awaits its next writeup.')));
@@ -1495,7 +1493,7 @@ window.TOR = (function () {
 
 if(document.body.dataset.adminPreview){var banner=document.createElement('div');banner.textContent=document.documentElement.lang==='ar'?'معاينة خاصة للأدمن للمحتوى المحفوظ، قد تشمل مسودات.':'Private admin preview of saved content, may include drafts.';banner.style.cssText='position:fixed;bottom:0;left:0;right:0;z-index:9999;text-align:center;background:#D7B776;color:#251F15;padding:10px;font:14px sans-serif';document.body.appendChild(banner)}
 
-// ===== Living temple: animated scenes, 3D objects, reveals =====
+// ===== Living paintings: the torches in the page pictures burn =====
 // Everything here is decoration. Without JS, WebGL or motion the page stays complete and still.
 (function () {
   var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1617,66 +1615,9 @@ if(document.body.dataset.adminPreview){var banner=document.createElement('div');
     }
   }
 
-  // --- 3D objects: frames rendered from real models, blended so the turn is smooth ---
-  // name: [frames, full turn]
-  var OBJ = { scroll: [24], derrick: [24], anubis: [24], eye: [20], scarab: [20], coin1: [24, 1], coin1p: [24, 1], coin3: [24, 1], coin4: [24, 1], magnifier: [16], scales: [16], tablet: [16] };
-  function turnObject(box, i) {
-    var name = box.getAttribute('data-obj'), o = OBJ[name]; if (!o) return;
-    var N = o[0], full = o[1], sheet = new Image();
-    sheet.onload = function () {
-      var S = sheet.naturalHeight, cv = document.createElement('canvas'); cv.width = cv.height = S; cv.setAttribute('aria-hidden', 'true');
-      var c = cv.getContext('2d'); box.appendChild(cv); box.classList.add('ready');
-      function paint(f) {
-        c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, S, S);
-        var a = Math.floor(f), k = f - a, A = full ? (a % N + N) % N : Math.max(0, Math.min(N - 1, a)), B = full ? (A + 1) % N : Math.min(N - 1, A + 1);
-        c.globalAlpha = 1 - k; c.drawImage(sheet, A * S, 0, S, S, 0, 0, S, S);
-        if (k > .01) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = k; c.drawImage(sheet, B * S, 0, S, S, 0, 0, S, S); }
-      }
-      var host = box.closest('a,li,.card,.honor-card') || box, over = false, hx = 0, pos = (N - 1) / 2, spin0 = -1;
-      host.addEventListener('pointermove', function (e) { if (e.pointerType === 'touch') return; var r = host.getBoundingClientRect(); hx = (e.clientX - r.left) / r.width * 2 - 1; over = true; });
-      host.addEventListener('pointerleave', function () { over = false; });
-      if (full) host.addEventListener('pointerenter', function () { if (spin0 === -2) spin0 = -1; });
-      watch(box, { draw: function (t) {
-        if (full) {
-          if (spin0 === -2) return;
-          if (spin0 === -1) spin0 = t + i * .12;
-          var u = Math.max(0, Math.min(1, (t - spin0) / 2.2)), e = 1 - Math.pow(1 - u, 4);
-          paint(u >= 1 ? 0 : e * N * 2); if (u >= 1) spin0 = -2; return;
-        }
-        var goal = (N - 1) / 2 * (1 + (over ? hx * .95 : .72 * Math.sin(t * .7 + i * 1.7)));
-        pos += (goal - pos) * (over ? .14 : .05); paint(pos);
-      } });
-      paint(full ? 0 : pos);
-    };
-    sheet.src = 'assets/obj-' + name + '.webp';
-  }
-
-  // --- Reveals: only for what is still below the first screen ---
-  function reveals() {
-    var set = document.querySelectorAll('.path,.proof li,.scribe,.honor-card,.about-cards .card,.cv-skill-card,.cv-entry,.rec-row,.papyrus,.empty-state,.reg-head,.sec-h,.paths>h2');
-    var io = new IntersectionObserver(function (es) {
-      var k = 0;
-      es.forEach(function (e) { if (!e.isIntersecting) return; io.unobserve(e.target); e.target.style.transitionDelay = Math.min(k++ * 70, 350) + 'ms'; e.target.classList.add('in');
-        setTimeout(function () { e.target.classList.remove('rise', 'in'); e.target.style.transitionDelay = ''; }, 1300); });
-    }, { rootMargin: '0px 0px -8% 0px' });
-    set.forEach(function (n) { if (n.getBoundingClientRect().top > innerHeight * .95) { n.classList.add('rise'); io.observe(n); } });
-  }
-
-  // --- Torchlight that follows the pointer over stone ---
-  document.addEventListener('pointermove', function (e) {
-    var c = e.target.closest && e.target.closest('.path,.tablet,.honor-card,.about-cards .card,.cv-skill-card,.empty-state'); if (!c) return;
-    var r = c.getBoundingClientRect(); c.style.setProperty('--lx', (e.clientX - r.left) + 'px'); c.style.setProperty('--ly', (e.clientY - r.top) + 'px');
-  }, { passive: true });
-
   if (still || !window.IntersectionObserver || !window.ResizeObserver) return;
   root.classList.add('motion');
-  if (matchMedia('(hover:hover)').matches) {   // a torch carried along the wall
-    var torch = document.createElement('div'); torch.className = 'torch'; torch.setAttribute('aria-hidden', 'true'); document.body.appendChild(torch);
-    addEventListener('pointermove', function (e) { torch.classList.add('lit'); torch.style.transform = 'translate(' + e.clientX + 'px,' + e.clientY + 'px)'; }, { passive: true });
-  }
-  reveals();
-  document.querySelectorAll('[data-obj]').forEach(turnObject);
-  if (!saver) document.querySelectorAll('.hero img.bg,.pagehead .banner,.scribe img,.about-hero img,.tablet .scene,#gate-img').forEach(function (im) {
+  if (!saver) document.querySelectorAll('.pagehead .banner,.scribe img,.about-hero img,.tablet .scene,#gate-img').forEach(function (im) {
     if (im.complete && im.naturalWidth) bringAlive(im); else im.addEventListener('load', function () { bringAlive(im); }, { once: true });
   });
 })();

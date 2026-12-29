@@ -489,7 +489,7 @@ function serveStatic(req, res, url) {
     return res.end();
   }
   // Explicit static surface: no server files, backups, dotfiles or test fixtures.
-  const allowed = /^\/(?!admin\.html$)[a-z0-9][a-z0-9-]*\.html$/.test(p) || ['/', '/script.js', '/style.css'].includes(p) || /^\/admin\/[a-z][a-z0-9-]*\.(html|js|css)$/.test(p) || /^\/assets\/[a-zA-Z0-9][a-zA-Z0-9._-]*\.(jpg|jpeg|png|gif|webp|svg|woff2?|pdf)$/.test(p);
+  const allowed = /^\/(?!admin\.html$)[a-z0-9][a-z0-9-]*\.html$/.test(p) || ['/', '/script.js', '/temple.js', '/style.css'].includes(p) || /^\/admin\/[a-z][a-z0-9-]*\.(html|js|css)$/.test(p) || /^\/assets\/[a-zA-Z0-9][a-zA-Z0-9._-]*\.(jpg|jpeg|png|gif|webp|svg|woff2?|pdf)$/.test(p);
   if (!allowed) {
     if (req.headers.accept && req.headers.accept.includes('text/html')) {
       return sendResponse(req, res, {
